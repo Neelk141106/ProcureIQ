@@ -171,6 +171,14 @@ Planned reporting capabilities include:
 - Supporting contract references.
 - Decision-support insights.
 
+### 4.9 Total Cost of Ownership (TCO) & Hidden Costs
+
+Planned cost analysis goes beyond quoted base prices to account for taxes, shipping, and additional contractual charges surfaced from vendor agreements.
+
+### 4.10 What-If Procurement Decision Simulator *(Signature Feature)*
+
+An interactive decision-support simulator allowing procurement teams to adjust business priorities and scoring weights to evaluate how vendor rankings respond under different scenarios.
+
 ---
 
 ## 5. How ProcureIQ Works
@@ -351,6 +359,7 @@ ProcureIQ/
 │   │   ├── layouts/
 │   │   ├── services/
 │   │   ├── hooks/
+│   │   ├── context/
 │   │   ├── utils/
 │   │   ├── App.jsx
 │   │   └── main.jsx
@@ -382,7 +391,200 @@ ProcureIQ/
 
 ---
 
-## 10. Proposed API Endpoints
+## 10. API Endpoints
+
+### Implemented Endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/` | API metadata and available endpoints |
+| GET | `/api/health` | Service health check and MongoDB/Gemini configuration status |
+| GET | `/api/contracts` | List saved contracts (newest first) with pagination and extraction summaries |
+| GET | `/api/contracts/:id` | Retrieve one saved contract with full extraction and document metadata |
+| POST | `/api/contracts/analyze` | Upload a PDF contract (`multipart/form-data`), extract text, run Gemini extraction, and save to MongoDB |
+| POST | `/api/vendors/compare` | Run deterministic multi-vendor comparison, normalization, ranking, and explanations across saved contracts |
+
+#### `POST /api/contracts/analyze`
+
+Accepts a single text-based procurement contract PDF via `multipart/form-data`.
+
+- **Form-data field name:** `file` (Type: `File`)
+- **Accepted format:** `.pdf` (`application/pdf`), validated by extension, MIME type, and `%PDF-` header bytes
+- **Size limit:** `15 MB` by default (configurable via `MAX_UPLOAD_SIZE_MB`)
+- **Page / text limits:** Up to `100` pages and `120,000` characters sent to Gemini (longer documents are flagged with `textTruncated: true`)
+- **Temp file handling:** Uploaded files are written to `server/uploads/` with a unique UUID filename and deleted automatically after processing finishes
+
+**Example Response (`200 OK`, illustrative schema — values depend on the uploaded PDF):**
+
+```json
+{
+  "success": true,
+  "message": "Contract analyzed successfully.",
+  "contractId": "67647f1c2e8a4b001234abcd",
+  "document": {
+    "originalName": "vendor-contract.pdf",
+    "mimeType": "application/pdf",
+    "sizeBytes": 245120,
+    "pageCount": 8,
+    "pagesExtracted": 8,
+    "characterCount": 14820,
+    "textTruncated": false,
+    "maxPagesLimit": 100
+  },
+  "ai": {
+    "provider": "Google Gemini",
+    "model": "gemini-3.5-flash-lite",
+    "analyzedAt": "2026-12-19T15:30:00.000Z"
+  },
+  "extraction": {
+    "vendorName": { "value": null, "quote": null, "page": null, "confidence": null },
+    "contractTitle": { "value": null, "quote": null, "page": null, "confidence": null },
+    "totalContractValue": { "value": null, "quote": null, "page": null, "confidence": null },
+    "currency": { "value": null, "quote": null, "page": null, "confidence": null },
+    "productOrServiceDescription": { "value": null, "quote": null, "page": null, "confidence": null },
+    "unitPrice": { "value": null, "quote": null, "page": null, "confidence": null },
+    "quantity": { "value": null, "quote": null, "page": null, "confidence": null },
+    "deliveryTimeline": { "value": null, "quote": null, "page": null, "confidence": null },
+    "warrantyPeriod": { "value": null, "quote": null, "page": null, "confidence": null },
+    "paymentTerms": { "value": null, "quote": null, "page": null, "confidence": null },
+    "maintenanceSupportTerms": { "value": null, "quote": null, "page": null, "confidence": null },
+    "cancellationTerms": { "value": null, "quote": null, "page": null, "confidence": null },
+    "penalties": { "value": null, "quote": null, "page": null, "confidence": null },
+    "performanceSecurity": { "value": null, "quote": null, "page": null, "confidence": null },
+    "contractDuration": { "value": null, "quote": null, "page": null, "confidence": null },
+    "importantRisks": []
+  }
+}
+```
+
+**Common Error Status Codes:**
+
+| Status | Code | Meaning |
+|---|---|---|
+| `400` | `MISSING_FILE`, `INVALID_FILE_EXTENSION`, `INVALID_MIME_TYPE`, `INVALID_PDF`, `EMPTY_PDF`, `CORRUPTED_PDF` | Invalid or unreadable upload |
+| `413` | `FILE_TOO_LARGE` | PDF exceeds `MAX_UPLOAD_SIZE_MB` |
+| `422` | `SCANNED_PDF_OCR_REQUIRED`, `ENCRYPTED_PDF` | No extractable text (OCR not implemented) or password-protected PDF |
+| `429` | `GEMINI_RATE_LIMITED` | Gemini API quota/rate limit exceeded |
+| `502` | `GEMINI_AUTH_ERROR`, `GEMINI_INVALID_JSON`, `GEMINI_REQUEST_FAILED` | Gemini API authentication or response error |
+| `503` | `GEMINI_NOT_CONFIGURED`, `PDF_PARSER_NOT_INSTALLED` | Missing `GEMINI_API_KEY` or `pdf-parse` dependency |
+
+#### Testing with Postman
+
+1. Start the backend server (`cd server` → `npm install` → `npm run dev`).
+2. Verify health status:
+   - Method: `GET`
+   - URL: `http://localhost:5000/api/health`
+   - Confirm `"success": true` and `"integrations.gemini": "configured"`.
+3. Analyze a procurement contract PDF:
+   - Method: `POST`
+   - URL: `http://localhost:5000/api/contracts/analyze`
+   - Open **Body** → select **form-data**.
+   - Add key `file`, switch its type dropdown from **Text** to **File**, and select a real text-based `.pdf` contract.
+   - Click **Send**.
+4. Negative checks:
+   - Send with no file → expect `400 MISSING_FILE`.
+   - Send a `.txt` or renamed non-PDF file → expect `400 INVALID_FILE_EXTENSION` / `INVALID_PDF`.
+   - Send a scanned/image-only PDF → expect `422 SCANNED_PDF_OCR_REQUIRED`.
+
+#### `GET /api/contracts`
+
+Returns saved contracts from MongoDB sorted newest first (`analyzedAt` descending, then `createdAt` descending).
+
+- **Query parameters (optional):**
+  - `page` — positive integer (default: `1`)
+  - `limit` — integer from `1` to `50` (default: `10`)
+
+**Example Response (`200 OK`):**
+
+```json
+{
+  "success": true,
+  "message": "Contracts retrieved successfully.",
+  "contracts": [
+    {
+      "contractId": "67647f1c2e8a4b001234abcd",
+      "originalName": "vendor-contract.pdf",
+      "pageCount": 8,
+      "aiModel": "gemini-3.5-flash-lite",
+      "analyzedAt": "2026-12-19T15:30:00.000Z",
+      "summary": {
+        "vendorName": null,
+        "contractTitle": null,
+        "totalContractValue": null,
+        "currency": null,
+        "deliveryTimeline": null,
+        "warrantyPeriod": null,
+        "riskCount": 0
+      }
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 1,
+    "totalPages": 1,
+    "hasNextPage": false,
+    "hasPrevPage": false
+  }
+}
+```
+
+#### `GET /api/contracts/:id`
+
+Retrieves one saved contract by MongoDB `ObjectId`, including document metadata, AI metadata, the complete saved `extraction` object, and timestamps.
+
+- Returns `400 INVALID_CONTRACT_ID` if `:id` is not a valid MongoDB `ObjectId`.
+- Returns `404 CONTRACT_NOT_FOUND` if no matching contract exists.
+- Returns `503 DB_NOT_CONNECTED` if MongoDB is not connected.
+
+#### `POST /api/vendors/compare`
+
+Deterministically compares 2 to 20 saved MongoDB contracts using pure JavaScript normalization and scoring (separate from Gemini).
+
+**Request Body:**
+
+```json
+{
+  "contractIds": ["<contractId1>", "<contractId2>"],
+  "weights": {
+    "price": 35,
+    "warranty": 20,
+    "delivery": 20,
+    "quality": 15,
+    "paymentTerms": 10,
+    "maintenance": 0,
+    "flexibility": 0
+  },
+  "qualityRatings": {
+    "<contractId1>": 85
+  }
+}
+```
+
+*(Both `weights` and `qualityRatings` are optional. Defaults: `price: 35`, `warranty: 20`, `delivery: 20`, `quality: 15`, `paymentTerms: 10`. Weights must sum to `100`.)*
+
+**Normalization & Scoring Rules:**
+- **Price (`lower is better`):** Requires matching normalized currencies across all priced vendors. Incompatible currencies disable price scoring and trigger an explicit warning. Score = `(minPrice / vendorPrice) × 100`.
+- **Delivery (`shorter is better`):** Normalized to days (ranges use conservative upper bound). Score = `(minDays / vendorDays) × 100`.
+- **Warranty (`longer is better`):** Normalized to months (ranges use conservative lower bound). Score = `(vendorMonths / maxMonths) × 100`.
+- **Quality:** Never assigned without evidence or user-provided ratings (`0–100`).
+- **Missing criteria:** Excluded per vendor and remaining applicable weights renormalized to `100%`. Incomplete vendors display coverage percentage and excluded criteria.
+- **Ties:** Equal scores share competition ranking (`#1`, `#1`, `#3`).
+
+**Running Backend Comparison Tests:**
+
+```powershell
+cd server
+node --test tests/comparisonEngine.test.js
+```
+
+### Current Limitations (MVP)
+
+- **No OCR support:** Scanned or image-only PDFs return `422 SCANNED_PDF_OCR_REQUIRED`.
+- **No currency conversion rates:** Different currencies (e.g., INR vs. USD) are flagged and excluded from direct price comparison.
+- **Temporary PDF cleanup:** Uploaded PDF binaries are deleted after analysis; MongoDB stores document metadata and structured Gemini extraction JSON (not raw PDF text).
+
+### Proposed Future Endpoints
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -394,7 +596,7 @@ ProcureIQ/
 | POST | `/api/analyses/:id/chat` | Ask the AI Procurement Assistant |
 | GET | `/api/analyses/:id/report` | Retrieve or generate comparison report |
 
-*These endpoints represent the proposed API design and may evolve during implementation.*
+*Proposed endpoints represent the planned API design and may evolve during implementation.*
 
 ---
 
@@ -491,13 +693,24 @@ npm run dev
 
 ### Step 4: Configure Environment Variables
 
-Copy `server/.env.example` to `server/.env` and replace the placeholder values with your actual credentials.
+Copy `client/.env.example` to `client/.env` (optional in development because Vite proxies `/api` to `http://localhost:5000`):
+
+```env
+VITE_API_BASE_URL=/api
+```
+
+Copy `server/.env.example` to `server/.env` and replace the placeholder values with your actual credentials:
 
 ```env
 PORT=5000
-MONGO_URI=your_mongodb_connection_string
-GEMINI_API_KEY=your_gemini_api_key
+MONGO_URI=
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-2.5-flash
+MAX_UPLOAD_SIZE_MB=15
+CLIENT_URL=
 ```
+
+*(Note: `GEMINI_MODEL`, `MAX_UPLOAD_SIZE_MB`, and `CLIENT_URL` are optional. `GEMINI_API_KEY` is required for `POST /api/contracts/analyze`.)*
 
 ### Optional: Run Frontend and Backend Together
 

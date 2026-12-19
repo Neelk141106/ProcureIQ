@@ -1,0 +1,284 @@
+import { getGeminiClient, isGeminiConfigured } from '../config/gemini.js';
+
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const VALID_CONFIDENCES = new Set(['high', 'medium', 'low']);
+const VALID_SEVERITIES = new Set(['high', 'medium', 'low']);
+
+const EXTRACTED_FIELD_KEYS = [
+  'vendorName',
+  'contractTitle',
+  'totalContractValue',
+  'currency',
+  'productOrServiceDescription',
+  'unitPrice',
+  'quantity',
+  'deliveryTimeline',
+  'warrantyPeriod',
+  'paymentTerms',
+  'maintenanceSupportTerms',
+  'cancellationTerms',
+  'penalties',
+  'performanceSecurity',
+  'contractDuration',
+];
+
+function createGeminiError(message, statusCode, code) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  error.code = code;
+  return error;
+}
+
+export function getGeminiModelName() {
+  return process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+}
+
+function buildExtractionPrompt(contractText) {
+  return `You are a strict procurement contract extraction engine.
+Extract structured procurement contract details ONLY from the provided contract text.
+
+Rules:
+1. Return valid JSON ONLY, matching the exact schema below. Do not wrap in markdown code fences.
+2. NEVER invent, estimate, or guess missing values. If a field is not explicitly stated in the contract text, set "value": null, "quote": null, "page": null, "confidence": null.
+3. The contract text includes page markers in the format [[PAGE N]]. Use the exact integer N for "page" whenever identifiable; otherwise use null.
+4. For each present field, include a short verbatim supporting excerpt in "quote" (max ~240 characters).
+5. Set "confidence" to "high", "medium", or "low" based strictly on how explicitly the text states the value.
+6. For "importantRisks", include only risks explicitly evidenced by the contract wording or clearly noted omissions (e.g., high advance payment, one-sided termination, missing penalty/replacement details). If none are identifiable, return an empty array [].
+
+Required JSON schema:
+{
+  "vendorName": { "value": string | null, "quote": string | null, "page": number | null, "confidence": "high" | "medium" | "low" | null },
+  "contractTitle": { "value": string | null, "quote": string | null, "page": number | null, "confidence": "high" | "medium" | "low" | null },
+  "totalContractValue": { "value": string | number | null, "quote": string | null, "page": number | null, "confidence": "high" | "medium" | "low" | null },
+  "currency": { "value": string | null, "quote": string | null, "page": number | null, "confidence": "high" | "medium" | "low" | null },
+  "productOrServiceDescription": { "value": string | null, "quote": string | null, "page": number | null, "confidence": "high" | "medium" | "low" | null },
+  "unitPrice": { "value": string | number | null, "quote": string | null, "page": number | null, "confidence": "high" | "medium" | "low" | null },
+  "quantity": { "value": string | number | null, "quote": string | null, "page": number | null, "confidence": "high" | "medium" | "low" | null },
+  "deliveryTimeline": { "value": string | null, "quote": string | null, "page": number | null, "confidence": "high" | "medium" | "low" | null },
+  "warrantyPeriod": { "value": string | null, "quote": string | null, "page": number | null, "confidence": "high" | "medium" | "low" | null },
+  "paymentTerms": { "value": string | null, "quote": string | null, "page": number | null, "confidence": "high" | "medium" | "low" | null },
+  "maintenanceSupportTerms": { "value": string | null, "quote": string | null, "page": number | null, "confidence": "high" | "medium" | "low" | null },
+  "cancellationTerms": { "value": string | null, "quote": string | null, "page": number | null, "confidence": "high" | "medium" | "low" | null },
+  "penalties": { "value": string | null, "quote": string | null, "page": number | null, "confidence": "high" | "medium" | "low" | null },
+  "performanceSecurity": { "value": string | null, "quote": string | null, "page": number | null, "confidence": "high" | "medium" | "low" | null },
+  "contractDuration": { "value": string | null, "quote": string | null, "page": number | null, "confidence": "high" | "medium" | "low" | null },
+  "importantRisks": [
+    {
+      "category": string,
+      "severity": "high" | "medium" | "low",
+      "description": string,
+      "quote": string | null,
+      "page": number | null,
+      "confidence": "high" | "medium" | "low" | null
+    }
+  ]
+}
+
+CONTRACT TEXT:
+"""
+${contractText}
+"""`;
+}
+
+function stripJsonCodeFences(rawText) {
+  const trimmed = rawText.trim();
+  const fencedMatch = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return fencedMatch ? fencedMatch[1].trim() : trimmed;
+}
+
+function normalizePage(page) {
+  if (typeof page === 'number' && Number.isInteger(page) && page > 0) {
+    return page;
+  }
+  return null;
+}
+
+function normalizeConfidence(confidence) {
+  if (typeof confidence === 'string') {
+    const lower = confidence.trim().toLowerCase();
+    if (VALID_CONFIDENCES.has(lower)) return lower;
+  }
+  return null;
+}
+
+function normalizeEvidenceField(rawField) {
+  const empty = { value: null, quote: null, page: null, confidence: null };
+  if (!rawField || typeof rawField !== 'object' || Array.isArray(rawField)) {
+    return empty;
+  }
+
+  const rawValue = rawField.value;
+  if (
+    rawValue === null ||
+    rawValue === undefined ||
+    (typeof rawValue === 'string' && rawValue.trim() === '')
+  ) {
+    return empty;
+  }
+
+  const value = typeof rawValue === 'string' ? rawValue.trim() : rawValue;
+  const quote =
+    typeof rawField.quote === 'string' && rawField.quote.trim() !== ''
+      ? rawField.quote.trim()
+      : null;
+
+  return {
+    value,
+    quote,
+    page: normalizePage(rawField.page),
+    confidence: normalizeConfidence(rawField.confidence),
+  };
+}
+
+function normalizeRisks(rawRisks) {
+  if (!Array.isArray(rawRisks)) return [];
+
+  return rawRisks
+    .filter((item) => item && typeof item === 'object' && !Array.isArray(item))
+    .map((item) => {
+      const severity =
+        typeof item.severity === 'string' &&
+          VALID_SEVERITIES.has(item.severity.trim().toLowerCase())
+          ? item.severity.trim().toLowerCase()
+          : 'medium';
+
+      const description =
+        typeof item.description === 'string' && item.description.trim() !== ''
+          ? item.description.trim()
+          : null;
+
+      if (!description) return null;
+
+      return {
+        category:
+          typeof item.category === 'string' && item.category.trim() !== ''
+            ? item.category.trim()
+            : 'General',
+        severity,
+        description,
+        quote:
+          typeof item.quote === 'string' && item.quote.trim() !== ''
+            ? item.quote.trim()
+            : null,
+        page: normalizePage(item.page),
+        confidence: normalizeConfidence(item.confidence),
+      };
+    })
+    .filter(Boolean);
+}
+
+function normalizeExtractionPayload(parsed) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw createGeminiError(
+      'Gemini returned an unexpected non-object JSON payload.',
+      502,
+      'GEMINI_INVALID_RESPONSE'
+    );
+  }
+
+  const normalized = {};
+  for (const key of EXTRACTED_FIELD_KEYS) {
+    normalized[key] = normalizeEvidenceField(parsed[key]);
+  }
+  normalized.importantRisks = normalizeRisks(parsed.importantRisks);
+  return normalized;
+}
+
+function mapGeminiSdkError(error) {
+  const status = error?.status || error?.statusCode;
+  const message = (error?.message || '').toLowerCase();
+
+  if (status === 429 || message.includes('quota') || message.includes('rate limit') || message.includes('resource_exhausted')) {
+    return createGeminiError(
+      'Gemini API rate limit or quota exceeded. Please try again later.',
+      429,
+      'GEMINI_RATE_LIMITED'
+    );
+  }
+
+  if (status === 401 || status === 403 || message.includes('api key') || message.includes('permission')) {
+    return createGeminiError(
+      'Gemini API authentication failed. Verify the server GEMINI_API_KEY configuration.',
+      502,
+      'GEMINI_AUTH_ERROR'
+    );
+  }
+
+  return createGeminiError(
+    'Failed to analyze contract text with Google Gemini.',
+    502,
+    'GEMINI_REQUEST_FAILED'
+  );
+}
+
+/**
+ * Sends extracted contract text to Google Gemini and returns validated,
+ * normalized structured JSON with supporting evidence references.
+ */
+export async function extractContractWithGemini(contractText) {
+  if (!isGeminiConfigured()) {
+    throw createGeminiError(
+      'Gemini API is not configured. Add a valid GEMINI_API_KEY to server/.env.',
+      503,
+      'GEMINI_NOT_CONFIGURED'
+    );
+  }
+
+  if (typeof contractText !== 'string' || contractText.trim().length === 0) {
+    throw createGeminiError(
+      'No contract text was provided for Gemini extraction.',
+      400,
+      'EMPTY_CONTRACT_TEXT'
+    );
+  }
+
+  const client = getGeminiClient();
+  const model = getGeminiModelName();
+
+  let response;
+  try {
+    response = await client.models.generateContent({
+      model,
+      contents: buildExtractionPrompt(contractText),
+      config: {
+        responseMimeType: 'application/json',
+        temperature: 0,
+      },
+    });
+  } catch (error) {
+    console.error('[Gemini] generateContent failed:', {
+      name: error?.name,
+      message: error?.message,
+      status: error?.status,
+      statusCode: error?.statusCode,
+      code: error?.code,
+      model,
+    });
+    throw mapGeminiSdkError(error);
+  }
+
+  const rawText = response?.text;
+  if (typeof rawText !== 'string' || rawText.trim().length === 0) {
+    throw createGeminiError(
+      'Gemini returned an empty response.',
+      502,
+      'GEMINI_EMPTY_RESPONSE'
+    );
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(stripJsonCodeFences(rawText));
+  } catch {
+    throw createGeminiError(
+      'Gemini returned malformed JSON that could not be parsed.',
+      502,
+      'GEMINI_INVALID_JSON'
+    );
+  }
+
+  return {
+    model,
+    extraction: normalizeExtractionPayload(parsed),
+  };
+}
