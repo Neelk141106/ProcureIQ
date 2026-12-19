@@ -8,7 +8,7 @@ function MainLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen bg-[#0B0B0D] text-[#F5F5F5]">
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -21,10 +21,10 @@ function MainLayout() {
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           <Outlet />
         </main>
-        <footer className="border-t border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <footer className="border-t border-[#29292D] bg-[#09090B]">
+          <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 text-[11px] text-[#686872] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
             <span>ProcureIQ &middot; AI-Powered Procurement Decision Intelligence</span>
-            <span>Phase 2 Frontend UI &middot; Backend &amp; AI integration pending</span>
+            <span>Dark Enterprise UI &middot; Backend &amp; Gemini integration pending</span>
           </div>
         </footer>
       </div>

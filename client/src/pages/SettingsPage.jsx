@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CheckCircle2, Lock, RotateCcw, Save } from 'lucide-react';
 import Badge from '../components/common/Badge.jsx';
+import FormInput from '../components/common/FormInput.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 import SectionCard from '../components/common/SectionCard.jsx';
 import WeightSliderPanel from '../components/common/WeightSliderPanel.jsx';
@@ -60,96 +61,60 @@ function SettingsPage() {
         <div
           role="status"
           aria-live="polite"
-          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800"
+          className="flex items-center gap-2 rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 px-4 py-3 text-xs font-medium text-[#34D399]"
         >
-          <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+          <CheckCircle2 className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
           {savedToast}
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Organisation Profile & Display */}
         <div className="space-y-6 lg:col-span-6">
           <SectionCard
             title="Organisation Profile"
             description="Used to label your workspace header and future report headers."
           >
             <form onSubmit={handleSaveOrg} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="org-name"
-                  className="mb-1.5 block text-xs font-medium text-slate-700"
-                >
-                  Organisation Name
-                </label>
-                <input
-                  id="org-name"
-                  type="text"
-                  value={orgDraft.name}
-                  onChange={(e) => setOrgDraft({ ...orgDraft, name: e.target.value })}
-                  placeholder="Enter your organisation name"
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-violet-600 focus:ring-2 focus:ring-violet-600/20 focus:outline-hidden"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="org-dept"
-                  className="mb-1.5 block text-xs font-medium text-slate-700"
-                >
-                  Department
-                </label>
-                <input
-                  id="org-dept"
-                  type="text"
-                  value={orgDraft.department}
-                  onChange={(e) =>
-                    setOrgDraft({ ...orgDraft, department: e.target.value })
-                  }
-                  placeholder="e.g., Procurement & Strategic Sourcing"
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-violet-600 focus:ring-2 focus:ring-violet-600/20 focus:outline-hidden"
-                />
-              </div>
+              <FormInput
+                id="org-name"
+                label="Organisation Name"
+                value={orgDraft.name}
+                onChange={(e) => setOrgDraft({ ...orgDraft, name: e.target.value })}
+                placeholder="Enter your organisation name"
+              />
+              <FormInput
+                id="org-dept"
+                label="Department"
+                value={orgDraft.department}
+                onChange={(e) =>
+                  setOrgDraft({ ...orgDraft, department: e.target.value })
+                }
+                placeholder="e.g., Procurement & Strategic Sourcing"
+              />
               <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="org-region"
-                    className="mb-1.5 block text-xs font-medium text-slate-700"
-                  >
-                    Primary Region
-                  </label>
-                  <input
-                    id="org-region"
-                    type="text"
-                    value={orgDraft.region}
-                    onChange={(e) =>
-                      setOrgDraft({ ...orgDraft, region: e.target.value })
-                    }
-                    placeholder="e.g., India, EMEA"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-violet-600 focus:ring-2 focus:ring-violet-600/20 focus:outline-hidden"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="org-email"
-                    className="mb-1.5 block text-xs font-medium text-slate-700"
-                  >
-                    Procurement Contact Email
-                  </label>
-                  <input
-                    id="org-email"
-                    type="email"
-                    value={orgDraft.contactEmail}
-                    onChange={(e) =>
-                      setOrgDraft({ ...orgDraft, contactEmail: e.target.value })
-                    }
-                    placeholder="team@organisation.com"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-violet-600 focus:ring-2 focus:ring-violet-600/20 focus:outline-hidden"
-                  />
-                </div>
+                <FormInput
+                  id="org-region"
+                  label="Primary Region"
+                  value={orgDraft.region}
+                  onChange={(e) =>
+                    setOrgDraft({ ...orgDraft, region: e.target.value })
+                  }
+                  placeholder="e.g., India, EMEA"
+                />
+                <FormInput
+                  id="org-email"
+                  type="email"
+                  label="Procurement Contact Email"
+                  value={orgDraft.contactEmail}
+                  onChange={(e) =>
+                    setOrgDraft({ ...orgDraft, contactEmail: e.target.value })
+                  }
+                  placeholder="team@organisation.com"
+                />
               </div>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-violet-700 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-violet-800"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#8B5CF6] px-4 py-2 text-xs font-medium text-[#F5F5F5] transition-colors hover:bg-[#A78BFA] hover:text-[#09090B]"
               >
                 <Save className="h-3.5 w-3.5" aria-hidden="true" />
                 Save Organisation Profile
@@ -165,7 +130,7 @@ function SettingsPage() {
               <div>
                 <label
                   htmlFor="pref-currency"
-                  className="mb-1.5 block text-xs font-medium text-slate-700"
+                  className="mb-1.5 block text-xs font-medium text-[#9999A1]"
                 >
                   Preferred Display Currency
                 </label>
@@ -175,7 +140,7 @@ function SettingsPage() {
                   onChange={(e) =>
                     setDisplayDraft({ ...displayDraft, currency: e.target.value })
                   }
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-violet-600 focus:ring-2 focus:ring-violet-600/20 focus:outline-hidden"
+                  className="w-full rounded-lg border border-[#29292D] bg-[#101012] px-3 py-2 text-sm text-[#F5F5F5] focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 focus:outline-hidden"
                 >
                   <option value="INR">INR (&#8377;)</option>
                   <option value="USD">USD ($)</option>
@@ -184,7 +149,7 @@ function SettingsPage() {
                 </select>
               </div>
 
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#29292D] bg-[#101012] p-3 text-xs">
                 <input
                   type="checkbox"
                   checked={Boolean(displayDraft.compactTables)}
@@ -194,19 +159,19 @@ function SettingsPage() {
                       compactTables: e.target.checked,
                     })
                   }
-                  className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-violet-700 focus:ring-violet-600"
+                  className="mt-0.5 h-3.5 w-3.5 rounded border-[#29292D] bg-[#171719] text-[#8B5CF6] focus:ring-[#8B5CF6]"
                 />
                 <span>
-                  <span className="block font-semibold text-slate-800">
+                  <span className="block font-semibold text-[#F5F5F5]">
                     Prefer compact table spacing
                   </span>
-                  <span className="text-slate-500">
-                    Saved locally for upcoming high-density vendor comparison tables.
+                  <span className="text-[#686872]">
+                    Saved locally for high-density vendor comparison tables.
                   </span>
                 </span>
               </label>
 
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#29292D] bg-[#101012] p-3 text-xs">
                 <input
                   type="checkbox"
                   checked={Boolean(displayDraft.showFormulaHints)}
@@ -216,13 +181,13 @@ function SettingsPage() {
                       showFormulaHints: e.target.checked,
                     })
                   }
-                  className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-violet-700 focus:ring-violet-600"
+                  className="mt-0.5 h-3.5 w-3.5 rounded border-[#29292D] bg-[#171719] text-[#8B5CF6] focus:ring-[#8B5CF6]"
                 />
                 <span>
-                  <span className="block font-semibold text-slate-800">
+                  <span className="block font-semibold text-[#F5F5F5]">
                     Show formula &amp; data-integrity hints
                   </span>
-                  <span className="text-slate-500">
+                  <span className="text-[#686872]">
                     Displays transparent scoring and TCO notes alongside calculations.
                   </span>
                 </span>
@@ -230,7 +195,7 @@ function SettingsPage() {
 
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-violet-700 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-violet-800"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#8B5CF6] px-4 py-2 text-xs font-medium text-[#F5F5F5] transition-colors hover:bg-[#A78BFA] hover:text-[#09090B]"
               >
                 <Save className="h-3.5 w-3.5" aria-hidden="true" />
                 Save Display Preferences
@@ -242,25 +207,24 @@ function SettingsPage() {
             title="Account Settings"
             description="User authentication and role management."
           >
-            <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs text-slate-600">
-              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+            <div className="flex items-start gap-3 rounded-xl border border-[#29292D] bg-[#101012] p-4 text-xs text-[#9999A1]">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#686872]" aria-hidden="true" />
               <div>
-                <p className="font-semibold text-slate-800">
-                  Authentication not enabled in Phase 2
+                <p className="font-semibold text-[#F5F5F5]">
+                  Authentication pending backend phase
                 </p>
                 <p className="mt-1 leading-relaxed">
-                  All settings on this page are stored strictly in browser localStorage. Account login, RBAC, and team management will be implemented with the backend service.
+                  All settings are stored strictly in browser localStorage. Login, RBAC, and team management will be integrated with the backend service.
                 </p>
               </div>
             </div>
           </SectionCard>
         </div>
 
-        {/* Procurement Scoring Preferences */}
         <div className="lg:col-span-6">
           <SectionCard
             title="Procurement Scoring Preferences"
-            description="Configure your default evaluation weights used across Vendor Comparison and as the baseline in the What-If Simulator."
+            description="Default weights used across Vendor Comparison, Overview Dashboard score snapshot, and as the baseline in Decision Simulator."
           >
             <div className="space-y-5">
               <WeightSliderPanel
@@ -270,12 +234,12 @@ function SettingsPage() {
                 idPrefix="set"
               />
 
-              <div className="flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-4">
+              <div className="flex flex-wrap items-center gap-2.5 border-t border-[#29292D] pt-4">
                 <button
                   type="button"
                   onClick={handleSaveWeights}
                   disabled={!weightsValidation.isValid}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-violet-700 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-violet-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#8B5CF6] px-4 py-2 text-xs font-medium text-[#F5F5F5] transition-colors hover:bg-[#A78BFA] hover:text-[#09090B] disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <Save className="h-3.5 w-3.5" aria-hidden="true" />
                   Save Default Weights
@@ -283,7 +247,7 @@ function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => setWeightsDraft({ ...DEFAULT_WEIGHTS })}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#29292D] bg-[#1D1D20] px-3.5 py-2 text-xs font-medium text-[#F5F5F5] hover:border-[#8B5CF6]/50"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   Restore Factory Defaults

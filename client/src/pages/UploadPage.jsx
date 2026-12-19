@@ -25,7 +25,7 @@ function isPdfFile(file) {
   );
 }
 
-function UploadPage() {
+function UploadPage({ embedded = false, onGoToExtract }) {
   const {
     stagedContracts,
     addStagedContracts,
@@ -126,19 +126,20 @@ function UploadPage() {
     setAnalysisNotice({
       type: 'info',
       title: 'Local validation passed — backend processing not connected yet',
-      message: `${stagedContracts.length} PDF contract${stagedContracts.length === 1 ? '' : 's'} across ${vendorGroups.length} vendor${vendorGroups.length === 1 ? '' : 's'} are validated and staged locally in your browser. No files were uploaded to a server and no AI extraction has run in Phase 2.`,
+      message: `${stagedContracts.length} PDF contract${stagedContracts.length === 1 ? '' : 's'} across ${vendorGroups.length} vendor${vendorGroups.length === 1 ? '' : 's'} are validated and staged locally in your browser. No files were uploaded to a server and no AI extraction has run.`,
     });
   };
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Upload Contracts"
-        description="Stage multiple vendor procurement PDFs, validate file types locally, and assign each document to its corresponding vendor."
-        badge={<Badge variant="purple">PDF Only (MVP)</Badge>}
-      />
+      {!embedded && (
+        <PageHeader
+          title="Upload Contracts"
+          description="Stage multiple vendor procurement PDFs, validate file types locally, and assign each document to its corresponding vendor."
+          badge={<Badge variant="purple">PDF Only (MVP)</Badge>}
+        />
+      )}
 
-      {/* Analysis Metadata + Readiness */}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <SectionCard
@@ -149,7 +150,7 @@ function UploadPage() {
               <div>
                 <label
                   htmlFor="analysis-name"
-                  className="mb-1.5 block text-xs font-medium text-slate-700"
+                  className="mb-1.5 block text-xs font-medium text-[#9999A1]"
                 >
                   Analysis Name
                 </label>
@@ -159,13 +160,13 @@ function UploadPage() {
                   value={analysisName}
                   onChange={(e) => setAnalysisName(e.target.value)}
                   placeholder="e.g., Annual IT Hardware Tender"
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-violet-600 focus:ring-2 focus:ring-violet-600/20 focus:outline-hidden"
+                  className="w-full rounded-lg border border-[#29292D] bg-[#101012] px-3 py-2 text-sm text-[#F5F5F5] placeholder:text-[#686872] focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 focus:outline-hidden"
                 />
               </div>
               <div>
                 <label
                   htmlFor="procurement-category"
-                  className="mb-1.5 block text-xs font-medium text-slate-700"
+                  className="mb-1.5 block text-xs font-medium text-[#9999A1]"
                 >
                   Procurement Category
                 </label>
@@ -175,7 +176,7 @@ function UploadPage() {
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   placeholder="e.g., Hardware, SaaS, Facilities"
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-violet-600 focus:ring-2 focus:ring-violet-600/20 focus:outline-hidden"
+                  className="w-full rounded-lg border border-[#29292D] bg-[#101012] px-3 py-2 text-sm text-[#F5F5F5] placeholder:text-[#686872] focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 focus:outline-hidden"
                 />
               </div>
             </div>
@@ -183,7 +184,7 @@ function UploadPage() {
 
           <SectionCard
             title="Select Vendor Contract PDFs"
-            description="Files stay strictly inside your browser session during Phase 2. No server upload occurs."
+            description="Files stay strictly inside your browser session until Express backend upload is wired."
           >
             <PdfDropzone
               onFilesSelected={handleFilesSelected}
@@ -193,13 +194,13 @@ function UploadPage() {
             {validationMessages.length > 0 && (
               <div
                 role="alert"
-                className="mt-4 space-y-1.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900"
+                className="mt-4 space-y-1.5 rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/10 p-3.5 text-xs text-[#FBBF24]"
               >
                 <p className="flex items-center gap-1.5 font-semibold">
-                  <AlertCircle className="h-4 w-4 text-amber-700" aria-hidden="true" />
+                  <AlertCircle className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
                   Some files could not be added
                 </p>
-                <ul className="list-disc space-y-1 pl-5">
+                <ul className="list-disc space-y-1 pl-5 text-[#F5F5F5]/90">
                   {validationMessages.map((msg) => (
                     <li key={msg}>{msg}</li>
                   ))}
@@ -209,7 +210,6 @@ function UploadPage() {
           </SectionCard>
         </div>
 
-        {/* Instructions & Upload Readiness */}
         <div className="space-y-6">
           <SectionCard
             title="Staging Readiness"
@@ -218,15 +218,15 @@ function UploadPage() {
             <div className="space-y-4">
               <div>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-slate-600">
+                  <span className="font-medium text-[#9999A1]">
                     Vendor labels assigned
                   </span>
-                  <span className="font-semibold text-slate-900">
+                  <span className="font-semibold text-[#F5F5F5]">
                     {assignedCount}/{totalCount}
                   </span>
                 </div>
                 <div
-                  className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100"
+                  className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#101012]"
                   role="progressbar"
                   aria-valuenow={readinessPct}
                   aria-valuemin={0}
@@ -236,13 +236,13 @@ function UploadPage() {
                   <div
                     className={`h-full transition-all duration-200 ${
                       readinessPct === 100 && totalCount > 0
-                        ? 'bg-emerald-600'
-                        : 'bg-violet-700'
+                        ? 'bg-[#10B981]'
+                        : 'bg-[#8B5CF6]'
                     }`}
                     style={{ width: `${readinessPct}%` }}
                   />
                 </div>
-                <p className="mt-1.5 text-[11px] text-slate-500">
+                <p className="mt-1.5 text-[11px] text-[#686872]">
                   {totalCount === 0
                     ? 'No files staged yet.'
                     : readinessPct === 100
@@ -254,7 +254,7 @@ function UploadPage() {
               <button
                 type="button"
                 onClick={handleStartAnalysis}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-violet-700 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-violet-800"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#8B5CF6] px-4 py-2.5 text-sm font-medium text-[#F5F5F5] transition-colors hover:bg-[#A78BFA] hover:text-[#09090B]"
               >
                 <FileUp className="h-4 w-4" aria-hidden="true" />
                 Start Analysis
@@ -265,26 +265,38 @@ function UploadPage() {
                   role="status"
                   className={`rounded-xl border p-3.5 text-xs ${
                     analysisNotice.type === 'error'
-                      ? 'border-red-200 bg-red-50 text-red-800'
-                      : 'border-violet-200 bg-violet-50 text-violet-900'
+                      ? 'border-[#EF4444]/35 bg-[#EF4444]/10 text-[#F87171]'
+                      : 'border-[#8B5CF6]/35 bg-[#8B5CF6]/12 text-[#F5F5F5]'
                   }`}
                 >
                   <p className="flex items-center gap-1.5 font-semibold">
                     {analysisNotice.type === 'error' ? (
-                      <AlertCircle className="h-4 w-4 text-red-700" aria-hidden="true" />
+                      <AlertCircle className="h-4 w-4 text-[#EF4444]" aria-hidden="true" />
                     ) : (
-                      <CheckCircle2 className="h-4 w-4 text-violet-700" aria-hidden="true" />
+                      <CheckCircle2 className="h-4 w-4 text-[#A78BFA]" aria-hidden="true" />
                     )}
                     {analysisNotice.title}
                   </p>
-                  <p className="mt-1 leading-relaxed">{analysisNotice.message}</p>
+                  <p className="mt-1 leading-relaxed text-[#9999A1]">
+                    {analysisNotice.message}
+                  </p>
                   {analysisNotice.type === 'info' && (
-                    <Link
-                      to="/extraction"
-                      className="mt-2 inline-block font-semibold text-violet-700 underline underline-offset-2 hover:text-violet-900"
-                    >
-                      Inspect staged list in Clause Extraction
-                    </Link>
+                    onGoToExtract ? (
+                      <button
+                        type="button"
+                        onClick={onGoToExtract}
+                        className="mt-2 inline-block font-semibold text-[#A78BFA] underline underline-offset-2 hover:text-[#F5F5F5]"
+                      >
+                        Proceed to Step 2: Extract Information
+                      </button>
+                    ) : (
+                      <Link
+                        to="/analysis?tab=extract"
+                        className="mt-2 inline-block font-semibold text-[#A78BFA] underline underline-offset-2 hover:text-[#F5F5F5]"
+                      >
+                        Proceed to Step 2: Extract Information
+                      </Link>
+                    )
                   )}
                 </div>
               )}
@@ -292,28 +304,27 @@ function UploadPage() {
           </SectionCard>
 
           <SectionCard title="Upload Guidelines">
-            <ul className="space-y-2.5 text-xs leading-relaxed text-slate-600">
+            <ul className="space-y-2.5 text-xs leading-relaxed text-[#9999A1]">
               <li className="flex items-start gap-2">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-700" aria-hidden="true" />
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A78BFA]" aria-hidden="true" />
                 Upload readable text-based PDFs where possible for accurate extraction once Gemini is connected.
               </li>
               <li className="flex items-start gap-2">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-700" aria-hidden="true" />
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A78BFA]" aria-hidden="true" />
                 Use the exact same vendor name across multiple files (e.g., MSA + pricing annexure) to group them together.
               </li>
               <li className="flex items-start gap-2">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-700" aria-hidden="true" />
-                Avoid uploading confidential API keys or unrelated sensitive records.
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A78BFA]" aria-hidden="true" />
+                Avoid uploading API keys or unrelated sensitive records.
               </li>
             </ul>
           </SectionCard>
         </div>
       </div>
 
-      {/* Staged Files & Vendor Grouping */}
       <SectionCard
         title={`Staged Documents (${stagedContracts.length})`}
-        description="Assign each uploaded PDF to a vendor. Files are held in memory for this preview session."
+        description="Assign each uploaded PDF to a vendor. Files are held locally in browser memory."
         actions={
           stagedContracts.length > 0 && (
             <button
@@ -322,7 +333,7 @@ function UploadPage() {
                 clearStagedContracts();
                 setAnalysisNotice(null);
               }}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#29292D] bg-[#1D1D20] px-2.5 py-1.5 text-xs font-medium text-[#9999A1] transition-colors hover:border-[#EF4444]/40 hover:bg-[#EF4444]/12 hover:text-[#F87171]"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               Clear all
@@ -341,7 +352,7 @@ function UploadPage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[680px] border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
+                  <tr className="border-b border-[#29292D] text-[11px] font-semibold tracking-wide text-[#9999A1] uppercase">
                     <th className="py-2.5 pr-4">Document</th>
                     <th className="px-4 py-2.5">Vendor Name</th>
                     <th className="px-4 py-2.5">Size</th>
@@ -349,15 +360,15 @@ function UploadPage() {
                     <th className="py-2.5 pl-4 text-right">Remove</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#29292D]">
                   {stagedContracts.map((item) => (
-                    <tr key={item.id}>
+                    <tr key={item.id} className="hover:bg-[#1D1D20]/50">
                       <td className="py-3 pr-4">
                         <div className="flex items-center gap-2.5">
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#8B5CF6]/25 bg-[#8B5CF6]/12 text-[#A78BFA]">
                             <FileText className="h-4 w-4" aria-hidden="true" />
                           </span>
-                          <span className="max-w-[240px] truncate text-sm font-medium text-slate-900">
+                          <span className="max-w-[240px] truncate text-xs font-medium text-[#F5F5F5]">
                             {item.fileName}
                           </span>
                         </div>
@@ -374,10 +385,10 @@ function UploadPage() {
                             updateStagedContractVendor(item.id, e.target.value)
                           }
                           placeholder="Enter vendor name"
-                          className="w-full max-w-[220px] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-violet-600 focus:ring-2 focus:ring-violet-600/20 focus:outline-hidden"
+                          className="w-full max-w-[220px] rounded-lg border border-[#29292D] bg-[#101012] px-2.5 py-1.5 text-xs text-[#F5F5F5] placeholder:text-[#686872] focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 focus:outline-hidden"
                         />
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-600">
+                      <td className="px-4 py-3 text-xs text-[#9999A1]">
                         {formatFileSize(item.fileSize)}
                       </td>
                       <td className="px-4 py-3">
@@ -390,7 +401,7 @@ function UploadPage() {
                           type="button"
                           onClick={() => removeStagedContract(item.id)}
                           aria-label={`Remove ${item.fileName}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-700"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#686872] transition-colors hover:bg-[#EF4444]/12 hover:text-[#F87171]"
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -402,25 +413,25 @@ function UploadPage() {
             </div>
 
             {vendorGroups.length > 0 && (
-              <div className="border-t border-slate-100 pt-4">
-                <p className="mb-2.5 text-xs font-semibold text-slate-600">
+              <div className="border-t border-[#29292D] pt-4">
+                <p className="mb-2.5 text-xs font-semibold text-[#9999A1]">
                   Vendor Grouping Preview
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {vendorGroups.map(([vendor, docs]) => (
                     <div
                       key={vendor}
-                      className="rounded-lg border border-slate-200 bg-slate-50/70 p-3"
+                      className="rounded-lg border border-[#29292D] bg-[#101012] p-3"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-xs font-semibold text-slate-900">
+                        <span className="truncate text-xs font-semibold text-[#F5F5F5]">
                           {vendor}
                         </span>
                         <Badge variant={vendor === 'Unassigned Vendor' ? 'warning' : 'neutral'}>
                           {docs.length} PDF{docs.length === 1 ? '' : 's'}
                         </Badge>
                       </div>
-                      <ul className="mt-2 space-y-1 text-[11px] text-slate-600">
+                      <ul className="mt-2 space-y-1 text-[11px] text-[#9999A1]">
                         {docs.map((doc) => (
                           <li key={doc.id} className="truncate">
                             &bull; {doc.fileName}

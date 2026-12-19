@@ -29,7 +29,6 @@ function PdfDropzone({ onFilesSelected, maxSizeMb = 25 }) {
   const handleInputChange = (event) => {
     if (event.target.files?.length) {
       onFilesSelected(Array.from(event.target.files));
-      // Allow selecting the same file again after removal
       event.target.value = '';
     }
   };
@@ -49,10 +48,10 @@ function PdfDropzone({ onFilesSelected, maxSizeMb = 25 }) {
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       aria-label="Upload vendor contract PDF files"
-      className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 focus-visible:outline-hidden ${
+      className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors focus-visible:ring-2 focus-visible:ring-[#8B5CF6] focus-visible:outline-hidden ${
         isDragging
-          ? 'border-violet-600 bg-violet-50'
-          : 'border-slate-300 bg-slate-50/70 hover:border-violet-400 hover:bg-violet-50/40'
+          ? 'border-[#8B5CF6] bg-[#8B5CF6]/12'
+          : 'border-[#29292D] bg-[#101012] hover:border-[#8B5CF6]/50 hover:bg-[#1D1D20]/60'
       }`}
     >
       <input
@@ -65,19 +64,21 @@ function PdfDropzone({ onFilesSelected, maxSizeMb = 25 }) {
         aria-hidden="true"
       />
       <div
-        className={`flex h-12 w-12 items-center justify-center rounded-xl border bg-white shadow-xs transition-colors ${
-          isDragging ? 'border-violet-300 text-violet-700' : 'border-slate-200 text-violet-700'
+        className={`flex h-12 w-12 items-center justify-center rounded-xl border transition-colors ${
+          isDragging
+            ? 'border-[#8B5CF6]/50 bg-[#8B5CF6]/20 text-[#A78BFA]'
+            : 'border-[#29292D] bg-[#171719] text-[#A78BFA]'
         }`}
       >
         <UploadCloud className="h-6 w-6" aria-hidden="true" />
       </div>
-      <p className="mt-4 text-sm font-semibold text-slate-900">
+      <p className="mt-4 text-sm font-semibold text-[#F5F5F5]">
         {isDragging ? 'Drop PDF contracts here' : 'Drag and drop vendor PDF contracts'}
       </p>
-      <p className="mt-1 text-xs text-slate-600">
-        or <span className="font-semibold text-violet-700">browse from your computer</span>
+      <p className="mt-1 text-xs text-[#9999A1]">
+        or <span className="font-semibold text-[#A78BFA]">browse from your computer</span>
       </p>
-      <p className="mt-3 text-[11px] text-slate-500">
+      <p className="mt-3 text-[11px] text-[#686872]">
         PDF format only &middot; Multiple files supported &middot; Recommended max {maxSizeMb} MB per file
       </p>
     </div>

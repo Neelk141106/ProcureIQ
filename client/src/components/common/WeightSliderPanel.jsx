@@ -13,7 +13,9 @@ function WeightSliderPanel({
 
   const handleCriterionChange = (key, rawValue) => {
     const parsed = Number(rawValue);
-    const clamped = Number.isFinite(parsed) ? Math.max(0, Math.min(100, Math.round(parsed))) : 0;
+    const clamped = Number.isFinite(parsed)
+      ? Math.max(0, Math.min(100, Math.round(parsed)))
+      : 0;
     onChange({ ...weights, [key]: clamped });
   };
 
@@ -25,7 +27,9 @@ function WeightSliderPanel({
     <div className="space-y-5">
       {showPresets && (
         <div>
-          <p className="mb-2 text-xs font-medium text-slate-600">Quick priority presets</p>
+          <p className="mb-2 text-[11px] font-medium tracking-wide text-[#9999A1] uppercase">
+            Priority presets
+          </p>
           <div className="flex flex-wrap gap-2">
             {WEIGHT_PRESETS.map((preset) => (
               <button
@@ -33,7 +37,7 @@ function WeightSliderPanel({
                 type="button"
                 onClick={() => onChange({ ...preset.weights })}
                 title={preset.description}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700"
+                className="rounded-lg border border-[#29292D] bg-[#1D1D20] px-2.5 py-1.5 text-xs font-medium text-[#F5F5F5] transition-colors hover:border-[#8B5CF6]/50 hover:bg-[#8B5CF6]/15 hover:text-[#A78BFA]"
               >
                 {preset.label}
               </button>
@@ -52,7 +56,7 @@ function WeightSliderPanel({
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor={sliderId}
-                  className="flex items-center gap-2 text-sm font-medium text-slate-800"
+                  className="flex items-center gap-2 text-sm font-medium text-[#F5F5F5]"
                 >
                   <span
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -73,9 +77,9 @@ function WeightSliderPanel({
                     step={1}
                     value={val}
                     onChange={(e) => handleCriterionChange(criterion.key, e.target.value)}
-                    className="w-16 rounded-md border border-slate-200 bg-white px-2 py-1 text-right text-xs font-semibold text-slate-900 focus:border-violet-600 focus:ring-2 focus:ring-violet-600/20 focus:outline-hidden"
+                    className="w-16 rounded-md border border-[#29292D] bg-[#101012] px-2 py-1 text-right text-xs font-semibold text-[#F5F5F5] focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 focus:outline-hidden"
                   />
-                  <span className="text-xs font-medium text-slate-500">%</span>
+                  <span className="text-xs font-medium text-[#686872]">%</span>
                 </div>
               </div>
               <input
@@ -89,7 +93,7 @@ function WeightSliderPanel({
                 className="procure-slider w-full"
                 aria-label={`${criterion.label} weight`}
               />
-              <p className="text-[11px] text-slate-500">{criterion.description}</p>
+              <p className="text-[11px] text-[#686872]">{criterion.description}</p>
             </div>
           );
         })}
@@ -100,16 +104,16 @@ function WeightSliderPanel({
         aria-live="polite"
         className={`rounded-xl border px-3.5 py-3 text-xs ${
           validation.isValid
-            ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-            : 'border-amber-200 bg-amber-50 text-amber-900'
+            ? 'border-[#10B981]/30 bg-[#10B981]/10 text-[#34D399]'
+            : 'border-[#F59E0B]/30 bg-[#F59E0B]/10 text-[#FBBF24]'
         }`}
       >
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-semibold">
             {validation.isValid ? (
-              <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+              <CheckCircle2 className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
             ) : (
-              <AlertCircle className="h-4 w-4 text-amber-700" aria-hidden="true" />
+              <AlertCircle className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
             )}
             Total weight: {validation.total}%
           </span>
@@ -122,14 +126,14 @@ function WeightSliderPanel({
           </span>
         </div>
 
-        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/80">
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#0B0B0D]/80">
           <div
             className={`h-full transition-all duration-150 ${
               validation.isValid
-                ? 'bg-emerald-600'
+                ? 'bg-[#10B981]'
                 : validation.total > 100
-                  ? 'bg-red-600'
-                  : 'bg-amber-500'
+                  ? 'bg-[#EF4444]'
+                  : 'bg-[#F59E0B]'
             }`}
             style={{ width: `${Math.min(100, Math.max(0, validation.total))}%` }}
           />
@@ -140,12 +144,12 @@ function WeightSliderPanel({
             <button
               type="button"
               onClick={handleAutoNormalize}
-              className="rounded-md bg-white px-2.5 py-1 text-xs font-medium text-amber-900 ring-1 ring-amber-300 transition-colors hover:bg-amber-100"
+              className="rounded-md border border-[#F59E0B]/40 bg-[#1D1D20] px-2.5 py-1 text-xs font-medium text-[#FBBF24] transition-colors hover:bg-[#F59E0B]/20"
             >
               Auto-normalize to 100%
             </button>
           ) : (
-            <span className="text-[11px] text-emerald-700">
+            <span className="text-[11px] text-[#34D399]/90">
               Ready for deterministic vendor scoring.
             </span>
           )}
@@ -153,7 +157,7 @@ function WeightSliderPanel({
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-white hover:text-slate-900"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[#9999A1] transition-colors hover:bg-[#1D1D20] hover:text-[#F5F5F5]"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               Reset

@@ -33,56 +33,56 @@ function SimulatorCharts({ baseline = [], current = [], baselineLabel = 'Baselin
 
   return (
     <div className="grid gap-6 xl:grid-cols-2">
-      <div>
+      <div className="rounded-xl border border-[#29292D] bg-[#101012] p-4">
         <div className="mb-3">
-          <h3 className="text-xs font-semibold text-slate-900">
+          <h3 className="text-xs font-semibold text-[#F5F5F5]">
             Before vs. After Score Comparison
           </h3>
-          <p className="text-[11px] text-slate-500">
-            Total weighted score (0&ndash;100) compared against {baselineLabel}
+          <p className="text-[11px] text-[#686872]">
+            Weighted score (0&ndash;100) compared against {baselineLabel}
           </p>
         </div>
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={comparisonChartData}
-              margin={{ top: 8, right: 12, left: -12, bottom: 4 }}
+              margin={{ top: 8, right: 12, left: -16, bottom: 4 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#29292D" vertical={false} />
               <XAxis
                 dataKey="name"
-                tick={{ fill: '#334155', fontSize: 12 }}
-                axisLine={{ stroke: '#e2e8f0' }}
+                tick={{ fill: '#9999A1', fontSize: 12 }}
+                axisLine={{ stroke: '#29292D' }}
                 tickLine={false}
               />
               <YAxis
                 domain={[0, 100]}
-                tick={{ fill: '#64748b', fontSize: 11 }}
+                tick={{ fill: '#686872', fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
-                cursor={{ fill: '#f8fafc' }}
+                cursor={{ fill: '#1D1D20' }}
                 contentStyle={{
-                  backgroundColor: '#ffffff',
-                  borderColor: '#e2e8f0',
+                  backgroundColor: '#171719',
+                  borderColor: '#29292D',
                   borderRadius: '10px',
                   fontSize: '12px',
-                  boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+                  color: '#F5F5F5',
                 }}
               />
-              <Legend wrapperStyle={{ fontSize: '11px' }} />
+              <Legend wrapperStyle={{ fontSize: '11px', color: '#9999A1' }} />
               <Bar
                 dataKey="baseline"
                 name={baselineLabel}
-                fill="#cbd5e1"
+                fill="#3F3F46"
                 radius={[5, 5, 0, 0]}
                 maxBarSize={36}
               />
               <Bar
                 dataKey="current"
                 name="Active Scenario"
-                fill="#6d28d9"
+                fill="#8B5CF6"
                 radius={[5, 5, 0, 0]}
                 maxBarSize={36}
               />
@@ -91,45 +91,45 @@ function SimulatorCharts({ baseline = [], current = [], baselineLabel = 'Baselin
         </div>
       </div>
 
-      <div>
+      <div className="rounded-xl border border-[#29292D] bg-[#101012] p-4">
         <div className="mb-3">
-          <h3 className="text-xs font-semibold text-slate-900">
+          <h3 className="text-xs font-semibold text-[#F5F5F5]">
             Criteria Contribution Breakdown
           </h3>
-          <p className="text-[11px] text-slate-500">
-            Exact weighted points each criterion contributes in the active scenario
+          <p className="text-[11px] text-[#686872]">
+            Weighted points contributed per criterion in the active scenario
           </p>
         </div>
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={contributionChartData}
-              margin={{ top: 8, right: 12, left: -12, bottom: 4 }}
+              margin={{ top: 8, right: 12, left: -16, bottom: 4 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#29292D" vertical={false} />
               <XAxis
                 dataKey="name"
-                tick={{ fill: '#334155', fontSize: 12 }}
-                axisLine={{ stroke: '#e2e8f0' }}
+                tick={{ fill: '#9999A1', fontSize: 12 }}
+                axisLine={{ stroke: '#29292D' }}
                 tickLine={false}
               />
               <YAxis
                 domain={[0, 100]}
-                tick={{ fill: '#64748b', fontSize: 11 }}
+                tick={{ fill: '#686872', fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
-                cursor={{ fill: '#f8fafc' }}
+                cursor={{ fill: '#1D1D20' }}
                 contentStyle={{
-                  backgroundColor: '#ffffff',
-                  borderColor: '#e2e8f0',
+                  backgroundColor: '#171719',
+                  borderColor: '#29292D',
                   borderRadius: '10px',
                   fontSize: '12px',
-                  boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+                  color: '#F5F5F5',
                 }}
               />
-              <Legend wrapperStyle={{ fontSize: '11px' }} />
+              <Legend wrapperStyle={{ fontSize: '11px', color: '#9999A1' }} />
               {SCORING_CRITERIA.map((criterion, index) => (
                 <Bar
                   key={criterion.key}

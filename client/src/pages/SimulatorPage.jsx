@@ -81,32 +81,30 @@ function SimulatorPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="What-If Procurement Decision Simulator"
-        description="Interactively adjust procurement priorities to see how vendor scores, criterion contributions, and supplier rankings respond in real time."
+        title="Decision Simulator"
+        description="Interactively adjust procurement priorities to simulate vendor score changes, criteria contributions, and live ranking shifts."
         badge={<Badge variant="purple">Signature Feature</Badge>}
         actions={
           <button
             type="button"
             onClick={() => setActiveWeights({ ...defaultWeights })}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#29292D] bg-[#1D1D20] px-3.5 py-2 text-xs font-medium text-[#F5F5F5] transition-colors hover:border-[#8B5CF6]/50 hover:text-[#A78BFA]"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            Reset to Defaults
+            Reset Defaults
           </button>
         }
       />
 
-      {/* Honest Illustrative Demo Banner */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-950">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-        <p className="leading-relaxed">
-          <strong>Demo Preview Data:</strong> {DEMO_SIMULATOR_NOTICE}
+      <div className="flex items-start gap-2.5 rounded-xl border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-4 py-3 text-xs text-[#F5F5F5]">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+        <p className="leading-relaxed text-[#9999A1]">
+          <strong className="text-[#FBBF24]">Illustrative Demo Data:</strong>{' '}
+          {DEMO_SIMULATOR_NOTICE}
         </p>
       </div>
 
-      {/* Main Simulator Grid */}
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Left Control Column */}
         <div className="space-y-6 lg:col-span-4">
           <SectionCard
             title="Priority Weights"
@@ -122,7 +120,7 @@ function SimulatorPage() {
 
           <SectionCard
             title="Comparison Baseline"
-            description="Choose which configuration to measure ranking shifts against."
+            description="Measure ranking shifts against defaults or a saved scenario."
           >
             <label htmlFor="baseline-select" className="sr-only">
               Select baseline scenario
@@ -131,7 +129,7 @@ function SimulatorPage() {
               id="baseline-select"
               value={activeBaselineScenario ? activeBaselineScenario.id : 'default'}
               onChange={(e) => setBaselineId(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-violet-600 focus:ring-2 focus:ring-violet-600/20 focus:outline-hidden"
+              className="w-full rounded-lg border border-[#29292D] bg-[#101012] px-3 py-2 text-xs font-medium text-[#F5F5F5] focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 focus:outline-hidden"
             >
               <option value="default">Workspace Default Weights</option>
               {savedScenarios.map((scenario) => (
@@ -140,13 +138,12 @@ function SimulatorPage() {
                 </option>
               ))}
             </select>
-            <p className="mt-2 text-[11px] text-slate-500">
-              Tip: Change default weights in Settings or save a scenario below to compare any two strategies.
+            <p className="mt-2 text-[11px] text-[#686872]">
+              Change default weights in Settings or save scenarios below to compare strategies.
             </p>
           </SectionCard>
         </div>
 
-        {/* Right Live Output Column */}
         <div className="space-y-6 lg:col-span-8">
           <SectionCard
             title="Live Ranking & Impact Explanation"
@@ -164,13 +161,13 @@ function SimulatorPage() {
                 baselineLabel={baselineLabel}
               />
             ) : (
-              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-amber-300 bg-amber-50/70 px-6 py-10 text-center">
-                <AlertCircle className="h-6 w-6 text-amber-700" aria-hidden="true" />
-                <p className="mt-2 text-sm font-semibold text-amber-900">
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#F59E0B]/40 bg-[#F59E0B]/10 px-6 py-10 text-center">
+                <AlertCircle className="h-6 w-6 text-[#F59E0B]" aria-hidden="true" />
+                <p className="mt-2 text-sm font-semibold text-[#FBBF24]">
                   Weights currently total {validation.total}%
                 </p>
-                <p className="mt-1 max-w-md text-xs text-amber-800">
-                  Scoring is paused until criterion weights sum to exactly 100%. Adjust sliders or click &ldquo;Auto-normalize to 100%&rdquo; to resume live ranking.
+                <p className="mt-1 max-w-md text-xs text-[#9999A1]">
+                  Scoring is paused until criterion weights sum to exactly 100%. Adjust sliders or click &ldquo;Auto-normalize to 100%&rdquo;.
                 </p>
               </div>
             )}
@@ -179,7 +176,7 @@ function SimulatorPage() {
           {validation.isValid && (
             <SectionCard
               title="Score & Criteria Visualizations"
-              description="Interactive Recharts views updated deterministically as you adjust priorities."
+              description="Interactive Recharts analytics updated deterministically with every slider change."
             >
               <SimulatorCharts
                 baseline={scenarioComparison.baseline}
@@ -191,7 +188,6 @@ function SimulatorPage() {
         </div>
       </div>
 
-      {/* Scenario Management */}
       <SectionCard
         title="Saved Scenarios (Local Storage)"
         description="Save, rename, load, delete, or compare priority configurations across sessions."
@@ -208,39 +204,38 @@ function SimulatorPage() {
         />
       </SectionCard>
 
-      {/* Transparent Input Scores Table */}
       <SectionCard
         title="Underlying Illustrative Criterion Scores (0–100)"
         description="Transparent input matrix feeding the deterministic weighted scoring formula. Fictional preview values only."
-        actions={<Badge variant="warning">Illustrative Demo Only</Badge>}
+        actions={<Badge variant="warning">Demo Preview Only</Badge>}
         contentClassName="p-0"
       >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 font-semibold text-slate-600">
+              <tr className="border-b border-[#29292D] bg-[#101012]/80 font-semibold text-[#9999A1]">
                 <th className="px-5 py-3">Vendor Profile</th>
                 {SCORING_CRITERIA.map((criterion) => (
                   <th key={criterion.key} className="px-3 py-3 text-right">
                     {criterion.shortLabel}
-                    <span className="ml-1 font-normal text-slate-400">
+                    <span className="ml-1 font-normal text-[#686872]">
                       ({activeWeights[criterion.key]}%)
                     </span>
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#29292D]">
               {DEMO_SIMULATOR_VENDORS.map((vendor) => (
-                <tr key={vendor.id}>
+                <tr key={vendor.id} className="hover:bg-[#1D1D20]/40">
                   <td className="px-5 py-3">
-                    <p className="font-semibold text-slate-900">{vendor.name}</p>
-                    <p className="text-[11px] text-slate-500">{vendor.profile}</p>
+                    <p className="font-semibold text-[#F5F5F5]">{vendor.name}</p>
+                    <p className="text-[11px] text-[#686872]">{vendor.profile}</p>
                   </td>
                   {SCORING_CRITERIA.map((criterion) => (
                     <td
                       key={criterion.key}
-                      className="px-3 py-3 text-right font-medium text-slate-700"
+                      className="px-3 py-3 text-right font-medium text-[#F5F5F5]"
                     >
                       {vendor.scores[criterion.key]}
                     </td>

@@ -4,7 +4,7 @@ export const SCORING_CRITERIA = [
     label: 'Price',
     shortLabel: 'Price',
     description: 'Competitiveness of base price and total quoted cost.',
-    color: '#6d28d9',
+    color: '#8B5CF6',
     defaultWeight: 25,
   },
   {
@@ -12,7 +12,7 @@ export const SCORING_CRITERIA = [
     label: 'Quality',
     shortLabel: 'Quality',
     description: 'Compliance with technical specifications and quality standards.',
-    color: '#4338ca',
+    color: '#6366F1',
     defaultWeight: 20,
   },
   {
@@ -20,7 +20,7 @@ export const SCORING_CRITERIA = [
     label: 'Delivery',
     shortLabel: 'Delivery',
     description: 'Lead time, schedule commitments, and fulfilment reliability terms.',
-    color: '#0f766e',
+    color: '#10B981',
     defaultWeight: 15,
   },
   {
@@ -28,7 +28,7 @@ export const SCORING_CRITERIA = [
     label: 'Warranty',
     shortLabel: 'Warranty',
     description: 'Warranty duration, coverage scope, and replacement provisions.',
-    color: '#0284c7',
+    color: '#38BDF8',
     defaultWeight: 15,
   },
   {
@@ -36,7 +36,7 @@ export const SCORING_CRITERIA = [
     label: 'Maintenance',
     shortLabel: 'Maint.',
     description: 'Post-delivery support SLAs, servicing terms, and upkeep costs.',
-    color: '#b45309',
+    color: '#F59E0B',
     defaultWeight: 15,
   },
   {
@@ -44,7 +44,7 @@ export const SCORING_CRITERIA = [
     label: 'Contractual Flexibility',
     shortLabel: 'Flexibility',
     description: 'Cancellation, termination, modification, and renewal provisions.',
-    color: '#475569',
+    color: '#71717A',
     defaultWeight: 10,
   },
 ];

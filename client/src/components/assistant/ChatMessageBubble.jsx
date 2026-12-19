@@ -9,8 +9,8 @@ function ChatMessageBubble({ role, content, timestamp, isNotice = false, citatio
         <div
           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
             isNotice
-              ? 'border-amber-200 bg-amber-50 text-amber-700'
-              : 'border-violet-200 bg-violet-50 text-violet-700'
+              ? 'border-[#F59E0B]/30 bg-[#F59E0B]/12 text-[#FBBF24]'
+              : 'border-[#8B5CF6]/30 bg-[#8B5CF6]/12 text-[#A78BFA]'
           }`}
         >
           {isNotice ? (
@@ -22,28 +22,28 @@ function ChatMessageBubble({ role, content, timestamp, isNotice = false, citatio
       )}
 
       <div
-        className={`max-w-[82%] rounded-2xl border px-4 py-3 text-sm ${
+        className={`max-w-[82%] rounded-2xl border px-4 py-3 text-xs sm:text-sm ${
           isUser
-            ? 'border-violet-700 bg-violet-700 text-white'
+            ? 'border-[#8B5CF6] bg-[#8B5CF6] text-[#F5F5F5]'
             : isNotice
-              ? 'border-amber-200 bg-amber-50 text-amber-950'
-              : 'border-slate-200 bg-white text-slate-800'
+              ? 'border-[#F59E0B]/30 bg-[#F59E0B]/10 text-[#F5F5F5]'
+              : 'border-[#29292D] bg-[#171719] text-[#F5F5F5]'
         }`}
       >
         <p className="leading-relaxed whitespace-pre-wrap">{content}</p>
 
         {!isUser && citations.length > 0 && (
-          <div className="mt-3 border-t border-slate-100 pt-2.5">
-            <p className="mb-1.5 text-[11px] font-semibold text-slate-600">
+          <div className="mt-3 border-t border-[#29292D] pt-2.5">
+            <p className="mb-1.5 text-[11px] font-semibold text-[#9999A1]">
               Source Citations
             </p>
             <div className="space-y-1">
               {citations.map((citation, index) => (
                 <div
                   key={`${citation.doc}-${index}`}
-                  className="flex items-center gap-1.5 rounded-md bg-slate-50 px-2 py-1 text-[11px] text-slate-600"
+                  className="flex items-center gap-1.5 rounded-md border border-[#29292D] bg-[#101012] px-2 py-1 text-[11px] text-[#9999A1]"
                 >
-                  <FileText className="h-3 w-3 shrink-0 text-violet-700" aria-hidden="true" />
+                  <FileText className="h-3 w-3 shrink-0 text-[#A78BFA]" aria-hidden="true" />
                   <span>
                     {citation.doc} &middot; Page {citation.page}
                   </span>
@@ -56,7 +56,7 @@ function ChatMessageBubble({ role, content, timestamp, isNotice = false, citatio
         {timestamp && (
           <p
             className={`mt-1.5 text-[10px] ${
-              isUser ? 'text-violet-200' : 'text-slate-400'
+              isUser ? 'text-[#F5F5F5]/75' : 'text-[#686872]'
             }`}
           >
             {timestamp}
@@ -65,7 +65,7 @@ function ChatMessageBubble({ role, content, timestamp, isNotice = false, citatio
       </div>
 
       {isUser && (
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-slate-700">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#29292D] bg-[#1D1D20] text-[#9999A1]">
           <User className="h-4 w-4" aria-hidden="true" />
         </div>
       )}
