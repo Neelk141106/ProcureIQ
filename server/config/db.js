@@ -1,6 +1,17 @@
+import dns from 'node:dns';
 import mongoose from 'mongoose';
 
 const MONGO_PLACEHOLDER = 'your_mongodb_connection_string';
+const GOOGLE_DNS_SERVERS = ['8.8.8.8', '8.8.4.4'];
+
+function configureMongoDns() {
+  try {
+    dns.setServers(GOOGLE_DNS_SERVERS);
+    console.log(`[DB] DNS servers set to Google DNS (${GOOGLE_DNS_SERVERS.join(', ')})`);
+  } catch (error) {
+    console.warn(`[DB] Failed to configure custom DNS servers: ${error.message}`);
+  }
+}
 
 export function isMongoConfigured() {
   const uri = process.env.MONGO_URI?.trim();
@@ -15,12 +26,15 @@ export async function connectDB() {
     return false;
   }
 
+  configureMongoDns();
+
   try {
     const conn = await mongoose.connect(process.env.MONGO_URI);
     console.log(`[DB] MongoDB connected: ${conn.connection.host}`);
     return true;
   } catch (error) {
-    console.error(`[DB] MongoDB connection failed: ${error.message}`);
+    const code = error.code ? ` (${error.code})` : '';
+    console.error(`[DB] MongoDB connection failed${code}: ${error.message}`);
     return false;
   }
 }
