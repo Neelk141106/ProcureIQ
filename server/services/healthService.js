@@ -14,7 +14,9 @@ export function getRootInfo() {
 
 export function getHealthStatus() {
   return {
-    status: 'ok',
+    success: true,
+    message: 'ProcureIQ API is running',
+    status: 'healthy',
     service: 'ProcureIQ API',
     timestamp: new Date().toISOString(),
     uptimeSeconds: Math.round(process.uptime()),
