@@ -171,6 +171,14 @@ Planned reporting capabilities include:
 - Supporting contract references.
 - Decision-support insights.
 
+### 4.9 Total Cost of Ownership (TCO) & Hidden Costs
+
+Planned cost analysis goes beyond quoted base prices to account for taxes, shipping, and additional contractual charges surfaced from vendor agreements.
+
+### 4.10 What-If Procurement Decision Simulator *(Signature Feature)*
+
+An interactive decision-support simulator allowing procurement teams to adjust business priorities and scoring weights to evaluate how vendor rankings respond under different scenarios.
+
 ---
 
 ## 5. How ProcureIQ Works
@@ -351,6 +359,7 @@ ProcureIQ/
 │   │   ├── layouts/
 │   │   ├── services/
 │   │   ├── hooks/
+│   │   ├── context/
 │   │   ├── utils/
 │   │   ├── App.jsx
 │   │   └── main.jsx
@@ -491,7 +500,13 @@ npm run dev
 
 ### Step 4: Configure Environment Variables
 
-Copy `server/.env.example` to `server/.env` and replace the placeholder values with your actual credentials.
+Copy `client/.env.example` to `client/.env` (optional in development because Vite proxies `/api` to `http://localhost:5000`):
+
+```env
+VITE_API_BASE_URL=/api
+```
+
+Copy `server/.env.example` to `server/.env` and replace the placeholder values with your actual credentials:
 
 ```env
 PORT=5000
