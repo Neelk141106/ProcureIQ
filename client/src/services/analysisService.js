@@ -133,3 +133,63 @@ export async function compareVendors({ contractIds, weights, qualityRatings }) {
     throw formattedError;
   }
 }
+
+async function runApiCall(method, path, payload, { timeout = 60000 } = {}) {
+  const requestUrl = `${API_BASE_URL}${path}`;
+  try {
+    const response =
+      method === 'get'
+        ? await api.get(path, { timeout })
+        : await api.post(path, payload, { timeout });
+    if (!response.data?.success) {
+      const apiError = new Error(response.data?.message || `Request to ${requestUrl} failed.`);
+      apiError.code = response.data?.code || 'API_ERROR';
+      throw apiError;
+    }
+    return response.data;
+  } catch (error) {
+    if (!error?.response && error?.code === 'API_ERROR') {
+      throw error;
+    }
+    const formatted = new Error(buildErrorMessage(error, requestUrl));
+    formatted.code = error?.response?.data?.code || error?.code || 'REQUEST_FAILED';
+    formatted.status = error?.response?.status ?? null;
+    throw formatted;
+  }
+}
+
+export function analyzeContractRisksApi(contractId, { force = false } = {}) {
+  return runApiCall('post', `/contracts/${contractId}/analyze-risks`, { force }, { timeout: 120000 });
+}
+
+export function fetchContractRisks(contractId) {
+  return runApiCall('get', `/contracts/${contractId}/risks`);
+}
+
+export function analyzeContractTcoApi(contractId, { ownershipYears = 1, force = false } = {}) {
+  return runApiCall(
+    'post',
+    `/contracts/${contractId}/analyze-tco`,
+    { ownershipYears, force },
+    { timeout: 120000 }
+  );
+}
+
+export function fetchContractTco(contractId, { ownershipYears = 1 } = {}) {
+  return runApiCall('get', `/contracts/${contractId}/tco?years=${ownershipYears}`);
+}
+
+export function fetchVendorRecommendations(payload = null) {
+  if (payload) {
+    return runApiCall('post', '/vendors/recommend', payload);
+  }
+  return runApiCall('get', '/vendors/recommendations');
+}
+
+export function fetchDashboardIntelligence() {
+  return runApiCall('get', '/dashboard/intelligence');
+}
+
+export function fetchVendorTcoComparison({ ownershipYears = 1 } = {}) {
+  return runApiCall('get', `/vendors/tco-comparison?years=${ownershipYears}`);
+}

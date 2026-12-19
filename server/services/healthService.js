@@ -11,7 +11,16 @@ export function getRootInfo() {
       listContracts: 'GET /api/contracts',
       getContractById: 'GET /api/contracts/:id',
       analyzeContract: 'POST /api/contracts/analyze',
+      analyzeRisks: 'POST /api/contracts/:id/analyze-risks',
+      getRisks: 'GET /api/contracts/:id/risks',
+      analyzeTco: 'POST /api/contracts/:id/analyze-tco',
+      getTco: 'GET /api/contracts/:id/tco',
       compareVendors: 'POST /api/vendors/compare',
+      recommendVendors: 'POST /api/vendors/recommend',
+      getRecommendations: 'GET /api/vendors/recommendations',
+      tcoComparison: 'GET /api/vendors/tco-comparison',
+      assistantChat: 'POST /api/assistant/chat',
+      dashboardIntelligence: 'GET /api/dashboard/intelligence',
     },
   };
 }

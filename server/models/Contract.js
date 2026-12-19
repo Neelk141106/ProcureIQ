@@ -30,6 +30,25 @@ const contractSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.Mixed,
       default: null,
     },
+    sourcePages: {
+      type: [
+        {
+          _id: false,
+          pageNumber: { type: Number, required: true },
+          text: { type: String, required: true },
+        },
+      ],
+      default: undefined,
+      select: false,
+    },
+    riskAnalysis: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
+    tcoAnalysis: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
     aiProvider: {
       type: String,
       default: 'Google Gemini',

@@ -24,7 +24,7 @@ import WeightSliderPanel from '../components/common/WeightSliderPanel.jsx';
 import ScoreBarChart from '../components/comparison/ScoreBarChart.jsx';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { SCORING_CRITERIA } from '../data/criteria.js';
-import { compareVendors, fetchContracts } from '../services/analysisService.js';
+import { compareVendors, fetchContracts, fetchVendorRecommendations } from '../services/analysisService.js';
 import { formatScore, formatShortDate } from '../utils/formatters.js';
 import { validateWeights } from '../utils/scoring.js';
 import TcoPage from './TcoPage.jsx';
@@ -142,6 +142,7 @@ function ComparisonPage() {
   const [comparing, setComparing] = useState(false);
   const [compareError, setCompareError] = useState(null);
   const [evidenceModal, setEvidenceModal] = useState(null);
+  const [recommendationsData, setRecommendationsData] = useState(null);
 
   const requestedTab = searchParams.get('tab');
   const activeTab = COMPARISON_TABS.some((t) => t.key === requestedTab)
@@ -247,6 +248,16 @@ function ComparisonPage() {
       setLastComparisonSignature(
         buildComparisonSignature(selectedComparisonIds, weights, sanitizedRatings)
       );
+      try {
+        const recRes = await fetchVendorRecommendations({
+          contractIds: selectedComparisonIds,
+          weights,
+          qualityRatings: sanitizedRatings,
+        });
+        setRecommendationsData(recRes);
+      } catch {
+        setRecommendationsData(null);
+      }
     } catch (err) {
       setCompareError(err.message || 'Failed to compare selected vendors.');
     } finally {
@@ -654,6 +665,105 @@ function ComparisonPage() {
                   </div>
                 </SectionCard>
               </div>
+
+              {/* Recommendations & Negotiation Intelligence */}
+              {recommendationsData?.recommendations && (
+                <SectionCard
+                  title="Recommendations & Negotiation Intelligence"
+                  description="Deterministic awards supplemented with evidence-backed negotiation opportunities."
+                >
+                  <div className="space-y-5">
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {[
+                        { key: 'bestOverall', label: 'Best Overall' },
+                        { key: 'lowestCost', label: 'Lowest Cost' },
+                        { key: 'bestWarranty', label: 'Best Warranty' },
+                        { key: 'fastestDelivery', label: 'Fastest Delivery' },
+                        { key: 'lowestRisk', label: 'Lowest Risk' },
+                        { key: 'bestValue', label: 'Best Value' },
+                      ].map(({ key, label }) => {
+                        const rec = recommendationsData.recommendations[key];
+                        return (
+                          <div
+                            key={key}
+                            className="rounded-lg border border-[#29292D] bg-[#101012] p-3 text-xs"
+                          >
+                            <p className="text-[10px] font-semibold tracking-wide text-[#A78BFA] uppercase">
+                              {label}
+                            </p>
+                            {rec ? (
+                              <>
+                                <p className="mt-1 font-semibold text-[#F5F5F5]">
+                                  {rec.vendorName}
+                                </p>
+                                <p className="mt-0.5 text-[11px] leading-snug text-[#9999A1]">
+                                  {rec.reason}
+                                </p>
+                              </>
+                            ) : (
+                              <p className="mt-1 text-[11px] text-[#686872] italic">
+                                Insufficient data
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {recommendationsData.explanation?.tradeoffs?.length > 0 && (
+                      <div className="rounded-lg border border-[#29292D] bg-[#101012] p-3 text-xs">
+                        <p className="font-semibold text-[#F5F5F5]">
+                          Tradeoffs for {recommendationsData.explanation.vendorName}
+                        </p>
+                        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[11px] text-[#9999A1]">
+                          {recommendationsData.explanation.tradeoffs.map((t, i) => (
+                            <li key={i}>{t}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {recommendationsData.negotiationOpportunities?.length > 0 && (
+                      <div className="border-t border-[#29292D] pt-4">
+                        <p className="mb-2.5 text-xs font-semibold text-[#F5F5F5]">
+                          Negotiation Opportunities ({recommendationsData.negotiationOpportunities.length})
+                        </p>
+                        <div className="grid gap-2.5 md:grid-cols-2">
+                          {recommendationsData.negotiationOpportunities.map((opp, idx) => (
+                            <div
+                              key={`${opp.contractId}-${idx}`}
+                              className="rounded-lg border border-[#29292D] bg-[#101012] p-3 text-xs"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                <span className="font-semibold text-[#F5F5F5]">
+                                  {opp.vendorName} · {opp.topic}
+                                </span>
+                                <Badge
+                                  variant={
+                                    opp.source === 'contract_evidence' ? 'purple' : 'neutral'
+                                  }
+                                >
+                                  {opp.source === 'contract_evidence'
+                                    ? 'Contract Evidence'
+                                    : 'General Suggestion'}
+                                </Badge>
+                              </div>
+                              <p className="mt-1 text-[11px] text-[#9999A1]">
+                                {opp.suggestion}
+                              </p>
+                              {opp.quote && (
+                                <p className="mt-1 text-[10px] text-[#686872] italic">
+                                  {opp.page ? `p.${opp.page}: ` : ''}&ldquo;{opp.quote}&rdquo;
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </SectionCard>
+              )}
 
               {/* Transparent Explanations & Missing Data */}
               <div className="grid gap-6 lg:grid-cols-2">

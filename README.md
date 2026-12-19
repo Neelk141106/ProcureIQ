@@ -403,6 +403,14 @@ ProcureIQ/
 | GET | `/api/contracts/:id` | Retrieve one saved contract with full extraction and document metadata |
 | POST | `/api/contracts/analyze` | Upload a PDF contract (`multipart/form-data`), extract text, run Gemini extraction, and save to MongoDB |
 | POST | `/api/vendors/compare` | Run deterministic multi-vendor comparison, normalization, ranking, and explanations across saved contracts |
+| POST | `/api/contracts/:id/analyze-risks` | Run evidence-verified Gemini contract risk detection and save results |
+| GET | `/api/contracts/:id/risks` | Retrieve saved risk analysis and document gaps for a contract |
+| POST | `/api/contracts/:id/analyze-tco` | Extract real cost items and calculate 1/3/5-year TCO projections |
+| GET | `/api/contracts/:id/tco` | Retrieve saved TCO analysis (`?years=1\|3\|5`) |
+| POST | `/api/vendors/recommend` | Generate deterministic vendor recommendations and negotiation opportunities |
+| GET | `/api/vendors/recommendations` | Compute recommendations across the latest saved contracts (up to 20) |
+| POST | `/api/assistant/chat` | Evidence-grounded AI Procurement Assistant using MongoDB retrieval |
+| GET | `/api/dashboard/intelligence` | Unified real MongoDB dashboard metrics, risks, TCO, rankings, and gaps |
 
 #### `POST /api/contracts/analyze`
 
@@ -571,18 +579,19 @@ Deterministically compares 2 to 20 saved MongoDB contracts using pure JavaScript
 - **Missing criteria:** Excluded per vendor and remaining applicable weights renormalized to `100%`. Incomplete vendors display coverage percentage and excluded criteria.
 - **Ties:** Equal scores share competition ranking (`#1`, `#1`, `#3`).
 
-**Running Backend Comparison Tests:**
+**Running All Backend Unit Tests:**
 
 ```powershell
-cd server
-node --test tests/comparisonEngine.test.js
+node --test server/tests/*.test.js
 ```
 
 ### Current Limitations (MVP)
 
 - **No OCR support:** Scanned or image-only PDFs return `422 SCANNED_PDF_OCR_REQUIRED`.
-- **No currency conversion rates:** Different currencies (e.g., INR vs. USD) are flagged and excluded from direct price comparison.
-- **Temporary PDF cleanup:** Uploaded PDF binaries are deleted after analysis; MongoDB stores document metadata and structured Gemini extraction JSON (not raw PDF text).
+- **No currency conversion rates:** Different currencies (e.g., INR vs. USD) are flagged and excluded from direct price/TCO totals.
+- **Retrieval-based Assistant (not vector RAG):** Uses keyword passage retrieval over MongoDB `sourcePages` and structured extraction rather than embeddings/vector search.
+- **Legacy contracts:** Contracts analyzed before `sourcePages` persistence validate evidence against stored extraction quotes and mark unverified claims for manual review.
+- **Temporary PDF cleanup:** Uploaded PDF binaries are deleted after analysis; compact extracted page text is stored with `select: false` strictly for server-side evidence verification and assistant retrieval.
 
 ### Proposed Future Endpoints
 

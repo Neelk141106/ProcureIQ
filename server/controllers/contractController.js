@@ -55,6 +55,22 @@ export async function analyzeContract(req, res, next) {
     const { model, extraction } = await extractContractWithGemini(pdfResult.text);
     const analyzedAt = new Date();
 
+    const compactPages = Array.isArray(pdfResult.pages)
+      ? (() => {
+          const kept = [];
+          let used = 0;
+          const maxStoredChars = 120000;
+          for (const page of pdfResult.pages) {
+            if (used >= maxStoredChars) break;
+            const remaining = maxStoredChars - used;
+            const snippet = page.text.slice(0, remaining);
+            kept.push({ pageNumber: page.pageNumber, text: snippet });
+            used += snippet.length;
+          }
+          return kept;
+        })()
+      : undefined;
+
     const contract = new Contract({
       originalName: uploadedFile.originalname,
       mimeType: uploadedFile.mimetype,
@@ -64,6 +80,7 @@ export async function analyzeContract(req, res, next) {
       characterCount: pdfResult.characterCount,
       textTruncated: pdfResult.textTruncated,
       extraction,
+      sourcePages: compactPages,
       aiProvider: 'Google Gemini',
       aiModel: model,
       analyzedAt,
