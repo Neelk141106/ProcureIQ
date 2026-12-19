@@ -44,8 +44,11 @@ function writeStorage(key, value) {
 const WorkspaceContext = createContext(null);
 
 export function WorkspaceProvider({ children }) {
-  // Uploaded PDFs are staged in memory only (File objects cannot be serialized to localStorage)
+  // Uploaded PDFs and live analysis results are kept in session state
+  // (File objects cannot be serialized to localStorage).
   const [stagedContracts, setStagedContracts] = useState([]);
+  const [analyzedContracts, setAnalyzedContracts] = useState([]);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const [orgProfile, setOrgProfile] = useState(() =>
     ({ ...DEFAULT_ORG, ...readStorage(STORAGE_KEYS.org, DEFAULT_ORG) })
@@ -86,13 +89,38 @@ export function WorkspaceProvider({ children }) {
       stagedContracts,
       addStagedContracts: (items) =>
         setStagedContracts((prev) => [...prev, ...items]),
+      updateStagedContract: (id, patch) =>
+        setStagedContracts((prev) =>
+          prev.map((item) => (item.id === id ? { ...item, ...patch } : item))
+        ),
       updateStagedContractVendor: (id, vendorName) =>
         setStagedContracts((prev) =>
           prev.map((item) => (item.id === id ? { ...item, vendorName } : item))
         ),
-      removeStagedContract: (id) =>
-        setStagedContracts((prev) => prev.filter((item) => item.id !== id)),
-      clearStagedContracts: () => setStagedContracts([]),
+      removeStagedContract: (id) => {
+        setStagedContracts((prev) => prev.filter((item) => item.id !== id));
+        setAnalyzedContracts((prev) => prev.filter((item) => item.localId !== id));
+      },
+      clearStagedContracts: () => {
+        setStagedContracts([]);
+        setAnalyzedContracts([]);
+      },
+
+      analyzedContracts,
+      upsertAnalyzedContract: (result) =>
+        setAnalyzedContracts((prev) => {
+          const exists = prev.some((item) => item.localId === result.localId);
+          if (exists) {
+            return prev.map((item) =>
+              item.localId === result.localId ? result : item
+            );
+          }
+          return [...prev, result];
+        }),
+      clearAnalyzedContracts: () => setAnalyzedContracts([]),
+
+      isAnalyzing,
+      setIsAnalyzing,
 
       orgProfile,
       setOrgProfile,
@@ -113,7 +141,15 @@ export function WorkspaceProvider({ children }) {
       deleteScenario: (id) =>
         setSavedScenarios((prev) => prev.filter((s) => s.id !== id)),
     }),
-    [stagedContracts, orgProfile, defaultWeights, displayPrefs, savedScenarios]
+    [
+      stagedContracts,
+      analyzedContracts,
+      isAnalyzing,
+      orgProfile,
+      defaultWeights,
+      displayPrefs,
+      savedScenarios,
+    ]
   );
 
   return (
