@@ -29,7 +29,7 @@ function InsightsPage() {
       <PageHeader
         title="Risk & Insights"
         description="Unified intelligence hub combining contractual risk audits, missing-clause detection, and the evidence-based AI Procurement Assistant."
-        badge={<Badge variant="neutral">Awaiting Backend AI</Badge>}
+        badge={<Badge variant="purple">Live · Evidence-Grounded</Badge>}
       />
 
       <Tabs items={INSIGHTS_TABS} activeKey={activeTab} onChange={setTab} />

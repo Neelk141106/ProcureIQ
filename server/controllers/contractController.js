@@ -52,8 +52,27 @@ export async function analyzeContract(req, res, next) {
 
   try {
     const pdfResult = await extractTextFromPdf(uploadedFile.path);
-    const { model, extraction } = await extractContractWithGemini(pdfResult.text);
+    const { model, extraction } = await extractContractWithGemini(pdfResult.text, {
+      pageCount: pdfResult.pageCount,
+      originalName: uploadedFile.originalname,
+    });
     const analyzedAt = new Date();
+
+    const compactPages = Array.isArray(pdfResult.pages)
+      ? (() => {
+          const kept = [];
+          let used = 0;
+          const maxStoredChars = 120000;
+          for (const page of pdfResult.pages) {
+            if (used >= maxStoredChars) break;
+            const remaining = maxStoredChars - used;
+            const snippet = page.text.slice(0, remaining);
+            kept.push({ pageNumber: page.pageNumber, text: snippet });
+            used += snippet.length;
+          }
+          return kept;
+        })()
+      : undefined;
 
     const contract = new Contract({
       originalName: uploadedFile.originalname,
@@ -64,6 +83,7 @@ export async function analyzeContract(req, res, next) {
       characterCount: pdfResult.characterCount,
       textTruncated: pdfResult.textTruncated,
       extraction,
+      sourcePages: compactPages,
       aiProvider: 'Google Gemini',
       aiModel: model,
       analyzedAt,
@@ -160,6 +180,7 @@ export async function listContracts(req, res, next) {
       aiModel: doc.aiModel ?? null,
       analyzedAt: doc.analyzedAt ?? doc.createdAt ?? null,
       summary: {
+        documentType: doc.extraction?.documentType ?? null,
         vendorName: getFieldValue(doc.extraction, 'vendorName'),
         contractTitle: getFieldValue(doc.extraction, 'contractTitle'),
         totalContractValue: getFieldValue(doc.extraction, 'totalContractValue'),
@@ -169,6 +190,10 @@ export async function listContracts(req, res, next) {
         riskCount: Array.isArray(doc.extraction?.importantRisks)
           ? doc.extraction.importantRisks.length
           : 0,
+        hasRiskAnalysis: Boolean(doc.riskAnalysis),
+        riskLevel: doc.riskAnalysis?.summary?.overallRiskLevel ?? null,
+        hasTcoAnalysis: Boolean(doc.tcoAnalysis),
+        tcoStatus: doc.tcoAnalysis?.status ?? null,
       },
     }));
 

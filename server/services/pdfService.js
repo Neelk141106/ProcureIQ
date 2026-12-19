@@ -149,6 +149,7 @@ export async function extractTextFromPdf(filePath) {
 
   return {
     text: textForAi,
+    pages: pages.filter((p) => p.text.length > 0),
     pageCount: totalPages,
     pagesExtracted: pages.length,
     characterCount: rawTextLength,

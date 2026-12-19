@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FileCheck2, FileUp, Sparkles } from 'lucide-react';
+import { Database, FileCheck2, FileUp, Loader2, Sparkles } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import Badge from '../components/common/Badge.jsx';
 import DataTable from '../components/common/DataTable.jsx';
@@ -8,6 +8,7 @@ import PageHeader from '../components/common/PageHeader.jsx';
 import SectionCard from '../components/common/SectionCard.jsx';
 import Tabs from '../components/common/Tabs.jsx';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
+import { fetchContractById, fetchContracts } from '../services/analysisService.js';
 import ExtractionPage, { EXTRACTION_SECTIONS } from './ExtractionPage.jsx';
 import UploadPage from './UploadPage.jsx';
 
@@ -20,8 +21,50 @@ function getConfidenceVariant(confidence) {
 
 function AnalysisPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { stagedContracts, analyzedContracts } = useWorkspace();
+  const { stagedContracts, analyzedContracts, upsertAnalyzedContract } = useWorkspace();
   const [evidenceContractId, setEvidenceContractId] = useState(null);
+  const [loadingSaved, setLoadingSaved] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(null);
+
+  const handleLoadSavedFromDb = async () => {
+    setLoadingSaved(true);
+    setSavedNotice(null);
+    try {
+      const listRes = await fetchContracts({ page: 1, limit: 20 });
+      const summaries = Array.isArray(listRes?.contracts) ? listRes.contracts : [];
+      if (summaries.length === 0) {
+        setSavedNotice('No saved contracts were found in MongoDB yet.');
+        return;
+      }
+      const details = await Promise.all(
+        summaries.map((s) => fetchContractById(s.contractId))
+      );
+      let loadedCount = 0;
+      for (const detail of details) {
+        if (!detail?.success || !detail?.contractId) continue;
+        upsertAnalyzedContract({
+          localId: `db-${detail.contractId}`,
+          contractId: detail.contractId,
+          assignedVendor:
+            detail.extraction?.vendorName?.value || detail.document?.originalName || 'Saved Contract',
+          fileName: detail.document?.originalName || 'contract.pdf',
+          fileSize: detail.document?.sizeBytes ?? 0,
+          document: detail.document,
+          ai: detail.ai,
+          extraction: detail.extraction,
+        });
+        loadedCount += 1;
+      }
+      if (loadedCount > 0) {
+        setSavedNotice(`Loaded ${loadedCount} saved contract(s) from MongoDB.`);
+        setSearchParams({ tab: 'extract' }, { replace: true });
+      }
+    } catch (err) {
+      setSavedNotice(err?.message || 'Unable to load saved contracts from MongoDB.');
+    } finally {
+      setLoadingSaved(false);
+    }
+  };
 
   const hasResults = analyzedContracts.length > 0;
 
@@ -156,7 +199,31 @@ function AnalysisPage() {
                 : 'No PDFs Staged'}
           </Badge>
         }
+        actions={
+          <button
+            type="button"
+            onClick={handleLoadSavedFromDb}
+            disabled={loadingSaved}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#29292D] bg-[#1D1D20] px-3 py-2 text-xs font-medium text-[#F5F5F5] hover:border-[#8B5CF6]/50 disabled:opacity-50"
+          >
+            {loadingSaved ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#8B5CF6]" aria-hidden="true" />
+            ) : (
+              <Database className="h-3.5 w-3.5 text-[#A78BFA]" aria-hidden="true" />
+            )}
+            {loadingSaved ? 'Loading…' : 'Load Saved from DB'}
+          </button>
+        }
       />
+
+      {savedNotice && (
+        <div
+          role="status"
+          className="rounded-xl border border-[#29292D] bg-[#171719] px-4 py-2.5 text-xs text-[#9999A1]"
+        >
+          {savedNotice}
+        </div>
+      )}
 
       <Tabs items={tabs} activeKey={activeTab} onChange={setTab} />
 
