@@ -1,14 +1,18 @@
 const CURRENCY_ALIASES = [
   { code: 'INR', patterns: [/\binr\b/i, /\brupees?\b/i, /\brs\.?(?=\s|\d|$)/i, /₹/] },
-  { code: 'USD', patterns: [/\busd\b/i, /\bus\s*dollars?\b/i, /\bdollars?\b/i, /\$/] },
-  { code: 'EUR', patterns: [/\beur\b/i, /\beuros?\b/i, /€/] },
-  { code: 'GBP', patterns: [/\bgbp\b/i, /\bpounds?\b/i, /\bsterling\b/i, /£/] },
-  { code: 'AED', patterns: [/\baed\b/i, /\bdirhams?\b/i] },
   { code: 'SGD', patterns: [/\bsgd\b/i, /\bs\$\s*/i] },
   { code: 'CAD', patterns: [/\bcad\b/i, /\bc\$\s*/i] },
   { code: 'AUD', patterns: [/\baud\b/i, /\ba\$\s*/i] },
+  { code: 'USD', patterns: [/\busd\b/i, /\bus\s*dollars?\b/i, /\bdollars?\b/i, /(?<![A-Za-z])\$/] },
+  { code: 'EUR', patterns: [/\beur\b/i, /\beuros?\b/i, /€/] },
+  { code: 'GBP', patterns: [/\bgbp\b/i, /\bpounds?\b/i, /\bsterling\b/i, /£/] },
+  { code: 'AED', patterns: [/\baed\b/i, /\bdirhams?\b/i] },
   { code: 'JPY', patterns: [/\bjpy\b/i, /\byen\b/i, /¥/] },
 ];
+
+const NON_CURRENCY_CODES = new Set([
+  'NIL', 'TBD', 'N/A', 'NET', 'TAX', 'GST', 'VAT', 'FEE', 'ALL', 'YES', 'NOT', 'PER', 'DAY', 'YRS', 'MOS',
+]);
 
 export function round2(value) {
   return Math.round(value * 100) / 100;
@@ -47,13 +51,14 @@ export function normalizeCurrency(rawCurrency, fallbackPriceText = null) {
 
   for (const text of candidates) {
     const trimmed = text.trim();
-    if (/^[A-Z]{3}$/.test(trimmed.toUpperCase()) && !['NIL', 'TBD', 'N/A', 'NET'].includes(trimmed.toUpperCase())) {
-      return trimmed.toUpperCase();
-    }
+    const upper = trimmed.toUpperCase();
     for (const entry of CURRENCY_ALIASES) {
       if (entry.patterns.some((regex) => regex.test(trimmed))) {
         return entry.code;
       }
+    }
+    if (/^[A-Z]{3}$/.test(upper) && !NON_CURRENCY_CODES.has(upper)) {
+      return upper;
     }
   }
 

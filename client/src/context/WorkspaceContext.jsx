@@ -114,11 +114,13 @@ export function WorkspaceProvider({ children }) {
       analyzedContracts,
       upsertAnalyzedContract: (result) =>
         setAnalyzedContracts((prev) => {
-          const exists = prev.some((item) => item.localId === result.localId);
-          if (exists) {
-            return prev.map((item) =>
-              item.localId === result.localId ? result : item
-            );
+          const matchIndex = prev.findIndex(
+            (item) =>
+              item.localId === result.localId ||
+              (result.contractId && item.contractId === result.contractId)
+          );
+          if (matchIndex !== -1) {
+            return prev.map((item, idx) => (idx === matchIndex ? result : item));
           }
           return [...prev, result];
         }),

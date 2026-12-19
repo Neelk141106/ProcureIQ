@@ -153,7 +153,7 @@ function getDeliveryScores(vendors) {
     return {
       comparable: false,
       scores: new Map(),
-      winnerIds: withDelivery.map((v) => v.contractId),
+      winnerIds: [],
       reason:
         withDelivery.length === 1
           ? 'Only one vendor specifies a parseable delivery timeline.'
@@ -190,7 +190,7 @@ function getWarrantyScores(vendors) {
     return {
       comparable: false,
       scores: new Map(),
-      winnerIds: withWarranty.map((v) => v.contractId),
+      winnerIds: [],
       reason:
         withWarranty.length === 1
           ? 'Only one vendor specifies a parseable warranty duration.'

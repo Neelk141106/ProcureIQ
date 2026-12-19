@@ -210,7 +210,7 @@ function Navbar({ onMenuClick }) {
                       {stagedContracts.length} PDF{stagedContracts.length === 1 ? '' : 's'} staged locally
                     </p>
                     <p className="mt-1 text-[#9999A1]">
-                      Awaiting backend extraction integration.
+                      Ready to upload and analyze via Google Gemini.
                     </p>
                     <Link
                       to="/analysis?tab=upload"
@@ -222,7 +222,7 @@ function Navbar({ onMenuClick }) {
                   </div>
                 ) : (
                   <p className="py-6 text-center text-xs text-[#686872]">
-                    No new notifications. Real analysis alerts will appear here after backend integration.
+                    No new notifications. Staged PDF upload reminders appear here during active sessions.
                   </p>
                 )}
               </div>
@@ -257,7 +257,7 @@ function Navbar({ onMenuClick }) {
                     {displayName}
                   </p>
                   <p className="truncate text-[11px] text-[#686872]">
-                    {orgProfile.department || 'Frontend preview session'}
+                    {orgProfile.department || 'Procurement workspace'}
                   </p>
                 </div>
                 <div className="py-1">
