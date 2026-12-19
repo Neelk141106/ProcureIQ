@@ -172,16 +172,14 @@ function ExtractionPage({ embedded = false, onGoToUpload }) {
                       <button
                         type="button"
                         onClick={() => setSelectedId(record.contractId)}
-                        className={`flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors ${
-                          isSelected
-                            ? 'border-[#8B5CF6]/40 bg-[#8B5CF6]/14 text-[#F5F5F5]'
-                            : 'border-transparent bg-[#101012] text-[#9999A1] hover:border-[#29292D] hover:bg-[#1D1D20] hover:text-[#F5F5F5]'
-                        }`}
+                        className={`flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors ${isSelected
+                          ? 'border-[#8B5CF6]/40 bg-[#8B5CF6]/14 text-[#F5F5F5]'
+                          : 'border-transparent bg-[#101012] text-[#9999A1] hover:border-[#29292D] hover:bg-[#1D1D20] hover:text-[#F5F5F5]'
+                          }`}
                       >
                         <FileText
-                          className={`mt-0.5 h-4 w-4 shrink-0 ${
-                            isSelected ? 'text-[#A78BFA]' : 'text-[#686872]'
-                          }`}
+                          className={`mt-0.5 h-4 w-4 shrink-0 ${isSelected ? 'text-[#A78BFA]' : 'text-[#686872]'
+                            }`}
                           aria-hidden="true"
                         />
                         <span className="min-w-0 flex-1">
@@ -213,6 +211,14 @@ function ExtractionPage({ embedded = false, onGoToUpload }) {
                       <dt className="text-[#686872]">Contract ID</dt>
                       <dd className="truncate font-mono text-[11px] text-[#A78BFA]">
                         {activeRecord.contractId}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-[#686872]">Document Type</dt>
+                      <dd className="text-[#F5F5F5] capitalize">
+                        {activeRecord.extraction?.documentType
+                          ? activeRecord.extraction.documentType.replace(/_/g, ' ')
+                          : 'Unclassified'}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-3">
@@ -344,11 +350,10 @@ function ExtractionPage({ embedded = false, onGoToUpload }) {
                           </div>
 
                           <p
-                            className={`mt-1.5 text-xs ${
-                              value
-                                ? 'font-medium text-[#F5F5F5]'
-                                : 'text-[#686872] italic'
-                            }`}
+                            className={`mt-1.5 text-xs ${value
+                              ? 'font-medium text-[#F5F5F5]'
+                              : 'text-[#686872] italic'
+                              }`}
                           >
                             {value ?? 'Not found'}
                           </p>

@@ -162,6 +162,13 @@ export function buildVendorRecommendations(
         coveragePct: topRanking.coveragePct,
         isComplete: topRanking.isComplete,
         isTie: topRanking.isTie,
+        lowConfidence: topRanking.coveragePct < 50,
+        confidenceNote:
+          topRanking.coveragePct < 50
+            ? 'Low confidence: less than 50% of scoring weight is backed by extracted contract data.'
+            : topRanking.coveragePct < 70
+              ? 'Moderate confidence: some scoring criteria are missing and were renormalized.'
+              : null,
         reason: `Ranked #${topRanking.rank}${topRanking.isTie ? ' (tied)' : ''} using deterministic weighted scoring (${topRanking.overallScore}/100, ${topRanking.coveragePct}% weight covered).`,
       }
     : null;
@@ -259,8 +266,9 @@ export function buildVendorRecommendations(
     };
   }
 
-  // Best Value (only if price/TCO is comparable AND at least one non-price dimension scored)
+  // Best Value (only if price/TCO is comparable, non-price data exists, AND >=50% weight covered)
   let bestValue = null;
+  let bestValueWithheldReason = null;
   if (bestOverall && lowestCost) {
     const topVendor = vendorById.get(bestOverall.contractId);
     const hasPriceAndOther =
@@ -269,13 +277,17 @@ export function buildVendorRecommendations(
         ([k, val]) => k !== 'price' && val !== null
       );
 
-    if (hasPriceAndOther) {
+    if (hasPriceAndOther && topVendor.coveragePct >= 50) {
       bestValue = {
         contractId: topVendor.contractId,
         vendorName: topVendor.vendorName,
         score: topVendor.overallScore,
-        reason: `Strongest balanced score across cost and non-price terms (${topVendor.overallScore}/100).`,
+        coveragePct: topVendor.coveragePct,
+        reason: `Strongest balanced score across cost and non-price terms (${topVendor.overallScore}/100, ${topVendor.coveragePct}% weight covered).`,
       };
+    } else if (hasPriceAndOther && topVendor.coveragePct < 50) {
+      bestValueWithheldReason =
+        `Best Value recommendation withheld for ${topVendor.vendorName} because only ${topVendor.coveragePct}% of scoring criteria weight is available.`;
     }
   }
 
@@ -335,6 +347,9 @@ export function buildVendorRecommendations(
     missingInformation.push(
       'No explicit quality ratings were provided; Quality criterion is excluded and weights renormalized.'
     );
+  }
+  if (bestValueWithheldReason) {
+    missingInformation.push(bestValueWithheldReason);
   }
 
   return {

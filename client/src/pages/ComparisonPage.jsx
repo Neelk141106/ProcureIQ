@@ -699,6 +699,11 @@ function ComparisonPage() {
                                 <p className="mt-0.5 text-[11px] leading-snug text-[#9999A1]">
                                   {rec.reason}
                                 </p>
+                                {rec.confidenceNote && (
+                                  <p className="mt-1 text-[10px] text-[#FBBF24]">
+                                    {rec.confidenceNote}
+                                  </p>
+                                )}
                               </>
                             ) : (
                               <p className="mt-1 text-[11px] text-[#686872] italic">

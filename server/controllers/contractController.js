@@ -52,7 +52,10 @@ export async function analyzeContract(req, res, next) {
 
   try {
     const pdfResult = await extractTextFromPdf(uploadedFile.path);
-    const { model, extraction } = await extractContractWithGemini(pdfResult.text);
+    const { model, extraction } = await extractContractWithGemini(pdfResult.text, {
+      pageCount: pdfResult.pageCount,
+      originalName: uploadedFile.originalname,
+    });
     const analyzedAt = new Date();
 
     const compactPages = Array.isArray(pdfResult.pages)
@@ -177,6 +180,7 @@ export async function listContracts(req, res, next) {
       aiModel: doc.aiModel ?? null,
       analyzedAt: doc.analyzedAt ?? doc.createdAt ?? null,
       summary: {
+        documentType: doc.extraction?.documentType ?? null,
         vendorName: getFieldValue(doc.extraction, 'vendorName'),
         contractTitle: getFieldValue(doc.extraction, 'contractTitle'),
         totalContractValue: getFieldValue(doc.extraction, 'totalContractValue'),
@@ -186,6 +190,10 @@ export async function listContracts(req, res, next) {
         riskCount: Array.isArray(doc.extraction?.importantRisks)
           ? doc.extraction.importantRisks.length
           : 0,
+        hasRiskAnalysis: Boolean(doc.riskAnalysis),
+        riskLevel: doc.riskAnalysis?.summary?.overallRiskLevel ?? null,
+        hasTcoAnalysis: Boolean(doc.tcoAnalysis),
+        tcoStatus: doc.tcoAnalysis?.status ?? null,
       },
     }));
 

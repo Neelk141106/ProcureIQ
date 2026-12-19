@@ -854,3 +854,32 @@ Contributions, suggestions and feedback are welcome.
 This project is currently developed for HACKDAY 2.0. Licensing terms can be defined before public distribution.
 
 ---
+
+## 21. Hackathon Demonstration Workflow
+
+Follow this end-to-end demo sequence using real procurement PDFs (no fabricated vendor data):
+
+1. **Open Dashboard (`/dashboard`)** — Show live MongoDB-derived KPI cards, risk distribution, vendor overview, and insights.
+2. **Upload Procurement PDFs (`/analysis?tab=upload`)** — Drag and drop 2+ real vendor PDFs (assign vendor labels; confirm PDF type/size validation).
+3. **Run Gemini Extraction (`/analysis?tab=extract`)** — Inspect structured terms, `documentType` classification (`tender`, `quotation`, `contract`, `purchase_order`), missing fields labeled `"Not found"`, and metadata.
+4. **Review Evidence (`/analysis?tab=evidence`)** — Verify verbatim source quotes, page references (validated against PDF page count), and confidence levels.
+5. **Compare Vendors (`/comparison`)** — Select 2+ saved contracts and run deterministic weighted scoring with missing-data renormalization and currency mismatch checks.
+6. **Audit Contractual Risks (`/insights?tab=risks`)** — Run Risk Detection to inspect evidenced risks separated from missing-clause document gaps.
+7. **Analyse TCO (`/comparison?tab=tco`)** — Run TCO extraction across 1-, 3-, and 5-year horizons, showing duplicate `base_price` protection, missing cost components, and multi-vendor completeness ranking.
+8. **Review Recommendations (`/comparison`)** — Show explainable awards (`Best Overall`, `Lowest Cost`, `Best Warranty`, `Fastest Delivery`, `Lowest Risk`, `Best Value`) with confidence notes and negotiation opportunities.
+9. **Simulate Priorities (`/simulator`)** — Adjust criterion sliders (total = 100%) and save/compare scenarios to demonstrate real-time ranking shifts.
+10. **Ask AI Procurement Assistant (`/insights?tab=assistant`)** — Ask contract-specific questions grounded in retrieved passages, deterministic scores, and verified citations.
+11. **View & Export Reports (`/reports`)** — Filter live MongoDB records across all pages and export filtered views via formula-safe **CSV** or **JSON**.
+
+---
+
+## 22. Phase 5 Verification Commands
+
+```powershell
+node --test server/tests/*.test.js
+npm run build --prefix client
+```
+
+*(Automated test files: `comparisonEngine.test.js` (10), `phase3Intelligence.test.js` (11), `phase4Integration.test.js` (5), `phase5Validation.test.js` (5) — 31 unit/integration tests total.)*
+
+---

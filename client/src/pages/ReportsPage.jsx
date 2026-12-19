@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
+  Download,
   FileBarChart2,
+  FileJson,
   FileUp,
   Loader2,
   RefreshCw,
@@ -14,8 +16,15 @@ import DataTable from '../components/common/DataTable.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 import SectionCard from '../components/common/SectionCard.jsx';
-import { fetchDashboardIntelligence } from '../services/analysisService.js';
+import {
+  fetchContracts,
+  fetchDashboardIntelligence,
+} from '../services/analysisService.js';
 import { formatShortDate } from '../utils/formatters.js';
+import {
+  downloadReportsCsv,
+  downloadReportsJson,
+} from '../utils/reportExport.js';
 
 const REPORT_TYPES = [
   { key: 'all', label: 'All Records' },
@@ -24,6 +33,9 @@ const REPORT_TYPES = [
   { key: 'tco', label: 'TCO Reports' },
   { key: 'risk', label: 'Risk Reports' },
 ];
+
+const PAGE_SIZE = 50;
+const MAX_PAGES_TO_LOAD = 5;
 
 function getRiskVariant(level) {
   if (level === 'Critical' || level === 'High') return 'danger';
@@ -36,6 +48,14 @@ function ReportsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState('all');
   const [records, setRecords] = useState([]);
+  const [reportMeta, setReportMeta] = useState({
+    totalStored: 0,
+    loadedContracts: 0,
+    truncated: false,
+    vendorsCount: 0,
+    earliestDate: null,
+    latestDate: null,
+  });
   const [hasComparison, setHasComparison] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -44,47 +64,108 @@ function ReportsPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchDashboardIntelligence();
-      const intel = res.intelligence || {};
-      const recent = Array.isArray(intel.recentAnalyses) ? intel.recentAnalyses : [];
+      const [firstPage, intelRes] = await Promise.all([
+        fetchContracts({ page: 1, limit: PAGE_SIZE }),
+        fetchDashboardIntelligence().catch(() => null),
+      ]);
+
+      const allContracts = Array.isArray(firstPage?.contracts)
+        ? [...firstPage.contracts]
+        : [];
+      const totalStored =
+        typeof firstPage?.pagination?.total === 'number'
+          ? firstPage.pagination.total
+          : allContracts.length;
+      const totalPages = Math.min(
+        firstPage?.pagination?.totalPages || 1,
+        MAX_PAGES_TO_LOAD
+      );
+
+      if (totalPages > 1) {
+        const pagePromises = [];
+        for (let p = 2; p <= totalPages; p += 1) {
+          pagePromises.push(fetchContracts({ page: p, limit: PAGE_SIZE }));
+        }
+        const extraPages = await Promise.all(pagePromises);
+        for (const extra of extraPages) {
+          if (Array.isArray(extra?.contracts)) {
+            allContracts.push(...extra.contracts);
+          }
+        }
+      }
+
+      const intel = intelRes?.intelligence || {};
       setHasComparison(Boolean(intel.vendorOverview));
 
+      const vendorSet = new Set();
+      let earliestTs = null;
+      let latestTs = null;
+
       const derived = [];
-      for (const c of recent) {
-        const label = c.vendorName || c.originalName;
+      for (const c of allContracts) {
+        const summary = c.summary || {};
+        const label = summary.vendorName || c.originalName;
+        if (summary.vendorName && String(summary.vendorName).trim()) {
+          vendorSet.add(String(summary.vendorName).trim().toLowerCase());
+        }
+
+        if (c.analyzedAt) {
+          const ts = new Date(c.analyzedAt).getTime();
+          if (Number.isFinite(ts)) {
+            if (earliestTs === null || ts < earliestTs) earliestTs = ts;
+            if (latestTs === null || ts > latestTs) latestTs = ts;
+          }
+        }
+
+        const docTypeLabel = summary.documentType
+          ? String(summary.documentType).replace(/_/g, ' ')
+          : null;
+
+        const hasPrice =
+          summary.totalContractValue !== null &&
+          summary.totalContractValue !== undefined;
+
         derived.push({
           id: `analysis-${c.contractId}`,
+          contractId: c.contractId,
           title: `${label} — Contract Extraction`,
           subtitle: c.originalName,
           type: 'analysis',
           typeLabel: 'Contract Analysis',
-          status: c.totalContractValue !== null ? 'Extracted' : 'Partial',
-          statusVariant: c.totalContractValue !== null ? 'success' : 'warning',
+          documentType: docTypeLabel,
+          status: hasPrice ? 'Extracted' : 'Partial',
+          statusVariant: hasPrice ? 'success' : 'warning',
           createdAt: c.analyzedAt,
           to: '/analysis?tab=extract',
         });
-        if (c.hasRiskAnalysis) {
+
+        if (summary.hasRiskAnalysis) {
           derived.push({
             id: `risk-${c.contractId}`,
+            contractId: c.contractId,
             title: `${label} — Risk Audit`,
-            subtitle: `Overall level: ${c.riskLevel || 'Unrated'}`,
+            subtitle: `Overall level: ${summary.riskLevel || 'Unrated'}`,
             type: 'risk',
             typeLabel: 'Risk Report',
-            status: c.riskLevel || 'Completed',
-            statusVariant: getRiskVariant(c.riskLevel),
+            documentType: docTypeLabel,
+            status: summary.riskLevel || 'Completed',
+            statusVariant: getRiskVariant(summary.riskLevel),
             createdAt: c.analyzedAt,
             to: '/insights?tab=risks',
           });
         }
-        if (c.hasTcoAnalysis) {
+
+        if (summary.hasTcoAnalysis) {
           derived.push({
             id: `tco-${c.contractId}`,
+            contractId: c.contractId,
             title: `${label} — TCO Projection`,
-            subtitle: `Status: ${(c.tcoStatus || 'incomplete').replace(/_/g, ' ')}`,
+            subtitle: `Status: ${(summary.tcoStatus || 'incomplete').replace(/_/g, ' ')}`,
             type: 'tco',
             typeLabel: 'TCO Report',
-            status: c.tcoStatus === 'complete' ? 'Complete' : 'Incomplete',
-            statusVariant: c.tcoStatus === 'complete' ? 'success' : 'warning',
+            documentType: docTypeLabel,
+            status: summary.tcoStatus === 'complete' ? 'Complete' : 'Incomplete',
+            statusVariant: summary.tcoStatus === 'complete' ? 'success' : 'warning',
             createdAt: c.analyzedAt,
             to: '/comparison?tab=tco',
           });
@@ -94,12 +175,14 @@ function ReportsPage() {
       if (intel.vendorOverview) {
         derived.unshift({
           id: 'comparison-latest',
+          contractId: null,
           title: `Multi-Vendor Comparison (${intel.vendorOverview.comparedCount} Vendors)`,
           subtitle: intel.vendorOverview.priceComparable
             ? `Currency: ${intel.vendorOverview.comparableCurrency}`
             : 'Incompatible or incomplete prices excluded',
           type: 'comparison',
           typeLabel: 'Vendor Comparison',
+          documentType: null,
           status: 'Ready',
           statusVariant: 'purple',
           createdAt: intel.generatedAt,
@@ -107,6 +190,14 @@ function ReportsPage() {
         });
       }
 
+      setReportMeta({
+        totalStored,
+        loadedContracts: allContracts.length,
+        truncated: totalStored > allContracts.length,
+        vendorsCount: vendorSet.size,
+        earliestDate: earliestTs !== null ? new Date(earliestTs).toISOString() : null,
+        latestDate: latestTs !== null ? new Date(latestTs).toISOString() : null,
+      });
       setRecords(derived);
     } catch (err) {
       setError(err.message || 'Unable to load reports from backend.');
@@ -127,10 +218,29 @@ function ReportsPage() {
         !q ||
         row.title.toLowerCase().includes(q) ||
         row.subtitle.toLowerCase().includes(q) ||
-        row.typeLabel.toLowerCase().includes(q);
+        row.typeLabel.toLowerCase().includes(q) ||
+        (row.documentType && row.documentType.toLowerCase().includes(q));
       return matchType && matchQuery;
     });
   }, [records, searchQuery, selectedType]);
+
+  const handleExportCsv = () => {
+    if (filteredRows.length === 0) return;
+    downloadReportsCsv(filteredRows, `procureiq-reports-${selectedType}.csv`);
+  };
+
+  const handleExportJson = () => {
+    if (filteredRows.length === 0) return;
+    downloadReportsJson(
+      filteredRows,
+      {
+        filter: selectedType,
+        searchQuery: searchQuery.trim() || null,
+        ...reportMeta,
+      },
+      `procureiq-reports-${selectedType}.json`
+    );
+  };
 
   const columns = [
     {
@@ -139,7 +249,10 @@ function ReportsPage() {
       render: (row) => (
         <div>
           <p className="font-semibold text-[#F5F5F5]">{row.title}</p>
-          <p className="text-[11px] text-[#686872]">{row.subtitle}</p>
+          <p className="text-[11px] text-[#686872]">
+            {row.subtitle}
+            {row.documentType ? ` · ${row.documentType}` : ''}
+          </p>
         </div>
       ),
     },
@@ -156,7 +269,9 @@ function ReportsPage() {
     {
       key: 'createdAt',
       label: 'Date',
-      render: (row) => <span className="text-[#9999A1]">{formatShortDate(row.createdAt)}</span>,
+      render: (row) => (
+        <span className="text-[#9999A1]">{formatShortDate(row.createdAt)}</span>
+      ),
     },
     {
       key: 'action',
@@ -191,11 +306,32 @@ function ReportsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={handleExportCsv}
+              disabled={loading || filteredRows.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#29292D] bg-[#1D1D20] px-3 py-2 text-xs font-medium text-[#F5F5F5] hover:border-[#8B5CF6]/50 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Export CSV
+            </button>
+            <button
+              type="button"
+              onClick={handleExportJson}
+              disabled={loading || filteredRows.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#29292D] bg-[#1D1D20] px-3 py-2 text-xs font-medium text-[#F5F5F5] hover:border-[#8B5CF6]/50 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
+              Export JSON
+            </button>
+            <button
+              type="button"
               onClick={loadReports}
               disabled={loading}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#29292D] bg-[#1D1D20] px-3 py-2 text-xs font-medium text-[#F5F5F5] hover:border-[#8B5CF6]/50 disabled:opacity-50"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
               Refresh
             </button>
             <Link
@@ -219,9 +355,36 @@ function ReportsPage() {
         </div>
       )}
 
+      {!loading && reportMeta.loadedContracts > 0 && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-[#29292D] bg-[#171719] px-4 py-3 text-xs text-[#9999A1]">
+          <span>
+            <strong className="text-[#F5F5F5]">{reportMeta.loadedContracts}</strong> of{' '}
+            <strong className="text-[#F5F5F5]">{reportMeta.totalStored}</strong> contracts loaded
+          </span>
+          <span>
+            Vendors identified:{' '}
+            <strong className="text-[#F5F5F5]">{reportMeta.vendorsCount}</strong>
+          </span>
+          {reportMeta.earliestDate && reportMeta.latestDate && (
+            <span>
+              Reporting period:{' '}
+              <strong className="text-[#F5F5F5]">
+                {formatShortDate(reportMeta.earliestDate)} –{' '}
+                {formatShortDate(reportMeta.latestDate)}
+              </strong>
+            </span>
+          )}
+          {reportMeta.truncated && (
+            <Badge variant="warning">
+              Showing newest {reportMeta.loadedContracts} contracts
+            </Badge>
+          )}
+        </div>
+      )}
+
       <SectionCard
         title="Filter Reports"
-        description="Search by vendor or filename, or filter by report category."
+        description="Search by vendor, filename, or document type, or filter by report category."
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="relative w-full lg:max-w-sm">
@@ -267,7 +430,7 @@ function ReportsPage() {
 
       <SectionCard
         title={activeTypeLabel}
-        description="PDF/CSV file export is planned for a future release; click View to open the live interactive report view."
+        description="Export the currently filtered live records as CSV (formula-safe) or JSON, or click View to inspect details."
         contentClassName="p-0"
       >
         {loading ? (

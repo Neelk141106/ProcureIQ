@@ -192,7 +192,7 @@ export async function runContractTcoAnalysis(req, res, next) {
 
 export async function getContractTco(req, res, next) {
   const { id } = req.params;
-  if (!validateContractId(id, res) || !ensureDbReady(res)) return;
+  if (!validateContractId(id, res)) return;
 
   const ownershipYears = parseOwnershipYears(req.query?.years);
   if (ownershipYears === null) {
@@ -204,6 +204,8 @@ export async function getContractTco(req, res, next) {
     });
     return;
   }
+
+  if (!ensureDbReady(res)) return;
 
   try {
     const doc = await Contract.findById(id).lean();
