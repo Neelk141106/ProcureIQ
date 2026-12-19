@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getContractTco } from '../controllers/intelligenceController.js';
+import { compareContractDocuments } from '../services/comparisonService.js';
 import {
   buildExtractionPrompt,
   normalizeExtractionPayload,
 } from '../services/geminiService.js';
 import { buildVendorRecommendations } from '../services/recommendationService.js';
+import { calculateTcoFromItems } from '../services/tcoService.js';
+import { normalizeCurrency } from '../utils/contractNormalizer.js';
 import {
   buildReportsCsv,
   buildReportsJson,
@@ -137,4 +140,58 @@ test('report export utilities prevent CSV formula injection and format JSON meta
   assert.equal(parsedJson.recordCount, 1);
   assert.equal(parsedJson.metadata.totalStored, 1);
   assert.equal(parsedJson.records[0].documentType, 'quotation');
+});
+
+test('normalizeCurrency distinguishes SGD/CAD/AUD from USD and ignores non-currency 3-letter words', () => {
+  assert.equal(normalizeCurrency(null, 'S$12,500'), 'SGD');
+  assert.equal(normalizeCurrency(null, 'C$8,000'), 'CAD');
+  assert.equal(normalizeCurrency(null, 'A$9,200'), 'AUD');
+  assert.equal(normalizeCurrency(null, '$5,000'), 'USD');
+  assert.equal(normalizeCurrency('TAX'), null);
+  assert.equal(normalizeCurrency('GST'), null);
+  assert.equal(normalizeCurrency('CHF'), 'CHF');
+});
+
+test('incomparable single-vendor delivery or warranty is not crowned criterion winner', () => {
+  const onlyOne = {
+    _id: 'w1',
+    originalName: 'a.pdf',
+    extraction: {
+      vendorName: { value: 'Vendor A', quote: 'Vendor A', page: 1, confidence: 'high' },
+      deliveryTimeline: { value: '10 days', quote: '10 days', page: 1, confidence: 'high' },
+      warrantyPeriod: { value: '24 months', quote: '24 months', page: 1, confidence: 'high' },
+    },
+  };
+  const none = {
+    _id: 'w2',
+    originalName: 'b.pdf',
+    extraction: {
+      vendorName: { value: 'Vendor B', quote: 'Vendor B', page: 1, confidence: 'high' },
+      deliveryTimeline: { value: null, quote: null, page: null, confidence: null },
+      warrantyPeriod: { value: null, quote: null, page: null, confidence: null },
+    },
+  };
+
+  const result = compareContractDocuments([onlyOne, none]);
+  const delivery = result.criterionWinners.find((c) => c.criterion === 'delivery');
+  const warranty = result.criterionWinners.find((c) => c.criterion === 'warranty');
+  assert.equal(delivery.comparable, false);
+  assert.equal(delivery.winners.length, 0);
+  assert.equal(warranty.comparable, false);
+  assert.equal(warranty.winners.length, 0);
+});
+
+test('TCO treats unparseable cost amounts as incomplete rather than silently dropping them', () => {
+  const calc = calculateTcoFromItems([
+    { category: 'base_price', label: 'Base', numericAmount: 100000, currency: 'INR', recurrence: 'one_time', includedInBase: false, explicitZero: false },
+    { category: 'installation', label: 'Install', numericAmount: 10000, currency: 'INR', recurrence: 'one_time', includedInBase: false, explicitZero: false },
+    { category: 'transportation', label: 'Freight', numericAmount: 5000, currency: 'INR', recurrence: 'one_time', includedInBase: false, explicitZero: false },
+    { category: 'maintenance', label: 'AMC', numericAmount: 12000, currency: 'INR', recurrence: 'annual', includedInBase: false, explicitZero: false },
+    { category: 'service_charges', label: 'Support', numericAmount: 0, currency: 'INR', recurrence: 'one_time', includedInBase: false, explicitZero: true },
+    { category: 'taxes', label: 'GST as applicable', numericAmount: null, currency: 'INR', recurrence: 'one_time', includedInBase: false, explicitZero: false },
+  ]);
+
+  assert.equal(calc.status, 'incomplete');
+  assert.equal(calc.totals.totalTco, null);
+  assert.ok(calc.missingComponents.some((c) => c.category === 'taxes'));
 });

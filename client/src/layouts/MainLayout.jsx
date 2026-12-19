@@ -24,7 +24,7 @@ function MainLayout() {
         <footer className="border-t border-[#29292D] bg-[#09090B]">
           <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 text-[11px] text-[#686872] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
             <span>ProcureIQ &middot; AI-Powered Procurement Decision Intelligence</span>
-            <span>Dark Enterprise UI &middot; Backend &amp; Gemini integration pending</span>
+            <span>Express &middot; MongoDB Atlas &middot; Google Gemini</span>
           </div>
         </footer>
       </div>

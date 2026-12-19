@@ -99,9 +99,16 @@ export function calculateTcoFromItems(costItems = [], { ownershipYears = 1 } = {
   const calculationBreakdown = [];
   const missingComponents = [];
 
-  const presentCategories = new Set(costItems.map((i) => i.category));
+  const presentCategories = new Set(
+    costItems
+      .filter((i) => i.includedInBase || typeof i.numericAmount === 'number')
+      .map((i) => i.category)
+  );
   const hasBasePrice = costItems.some(
-    (item) => item.category === 'base_price' && typeof item.numericAmount === 'number'
+    (item) =>
+      item.category === 'base_price' &&
+      !item.includedInBase &&
+      typeof item.numericAmount === 'number'
   );
 
   // Check currency compatibility across numeric non-zero items
@@ -125,6 +132,7 @@ export function calculateTcoFromItems(costItems = [], { ownershipYears = 1 } = {
   let additionalOneTimeTotal = 0;
   let recurringPeriodTotal = 0;
   let recurringUnknownCount = 0;
+  let unparseableCount = 0;
   let includedInBaseSkipped = 0;
 
   for (const item of costItems) {
@@ -159,6 +167,7 @@ export function calculateTcoFromItems(costItems = [], { ownershipYears = 1 } = {
     }
 
     if (typeof item.numericAmount !== 'number') {
+      unparseableCount += 1;
       calculationBreakdown.push({
         category: item.category,
         label: item.label,
@@ -336,7 +345,8 @@ export function calculateTcoFromItems(costItems = [], { ownershipYears = 1 } = {
   const isComplete =
     hasBasePrice &&
     missingComponents.length === 0 &&
-    recurringUnknownCount === 0;
+    recurringUnknownCount === 0 &&
+    unparseableCount === 0;
 
   return {
     status: isComplete ? 'complete' : 'incomplete',
