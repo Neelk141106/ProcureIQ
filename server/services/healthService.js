@@ -8,6 +8,9 @@ export function getRootInfo() {
     message: 'ProcureIQ backend foundation is running.',
     endpoints: {
       health: '/api/health',
+      listContracts: 'GET /api/contracts',
+      getContractById: 'GET /api/contracts/:id',
+      analyzeContract: 'POST /api/contracts/analyze',
     },
   };
 }

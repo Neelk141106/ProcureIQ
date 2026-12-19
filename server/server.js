@@ -1,12 +1,10 @@
-import dotenv from 'dotenv';
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import { connectDB, getMongoStatus } from './config/db.js';
 import { getRoot } from './controllers/healthController.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import apiRoutes from './routes/index.js';
-
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
