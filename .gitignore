@@ -16,12 +16,5 @@ server/uploads/*
 # Build, coverage, and OS artifacts
 coverage/
 Thumbs.db
-
-
-# Uploaded contracts (keep directory tracked via .gitkeep)
-server/uploads/*
-!server/uploads/.gitkeep
-
-# Build, coverage, and OS artifacts
-coverage/
-Thumbs.db
+.vite/
+*.pem

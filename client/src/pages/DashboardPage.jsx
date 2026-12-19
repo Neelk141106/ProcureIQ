@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import {
   AlertCircle,
+  Calculator,
   CheckCircle2,
   FileUp,
   Loader2,
   MessageSquareText,
   Scale,
   ShieldAlert,
+  SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
 import ModuleCard from '../components/ModuleCard.jsx';
@@ -35,11 +37,26 @@ const PLANNED_MODULES = [
     status: 'Planned',
   },
   {
+    icon: Calculator,
+    title: 'TCO & Hidden Cost Analysis',
+    description:
+      'Calculate Total Cost of Ownership and surface additional taxes, shipping, and fee obligations.',
+    status: 'Planned',
+  },
+  {
     icon: ShieldAlert,
     title: 'Risk & Missing Clause Detection',
     description:
-      'Surface high advance requirements, unclear penalties, and omitted replacement policies.',
+      'Surface high advance requirements, unclear penalties, and omitted policies with document evidence.',
     status: 'Planned',
+  },
+  {
+    icon: SlidersHorizontal,
+    title: 'What-If Decision Simulator',
+    description:
+      'Adjust business priorities and scoring weights interactively to model vendor ranking shifts.',
+    status: 'Signature',
+    highlight: true,
   },
   {
     icon: MessageSquareText,
@@ -137,6 +154,7 @@ function DashboardPage() {
               title={mod.title}
               description={mod.description}
               status={mod.status}
+              highlight={mod.highlight}
             />
           ))}
         </div>
