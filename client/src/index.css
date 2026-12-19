@@ -10,6 +10,14 @@
   --color-border: #e2e8f0;
   --color-text-primary: #0f172a;
   --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
+  --color-success: #047857;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -18,5 +26,54 @@ body {
     sans-serif;
   background-color: var(--color-canvas);
   color: var(--color-text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Accessible enterprise range slider styling */
+input[type='range'].procure-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #e2e8f0;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type='range'].procure-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--color-accent);
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+input[type='range'].procure-slider::-webkit-slider-thumb:hover {
+  background: var(--color-accent-hover);
+  transform: scale(1.08);
+}
+
+input[type='range'].procure-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--color-accent);
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+input[type='range'].procure-slider:focus-visible {
+  box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.25);
+}
+
+input[type='range'].procure-slider:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
