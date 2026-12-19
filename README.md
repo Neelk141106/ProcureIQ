@@ -491,7 +491,7 @@ npm run dev
 
 ### Step 4: Configure Environment Variables
 
-Create a `.env` file inside the `server` directory.
+Copy `server/.env.example` to `server/.env` and replace the placeholder values with your actual credentials.
 
 ```env
 PORT=5000
@@ -499,7 +499,16 @@ MONGO_URI=your_mongodb_connection_string
 GEMINI_API_KEY=your_gemini_api_key
 ```
 
-Replace the placeholder values with your actual credentials.
+### Optional: Run Frontend and Backend Together
+
+From the project root directory (after installing dependencies in root, `client`, and `server`):
+
+```bash
+npm install
+npm run dev
+```
+
+This starts the frontend on `http://localhost:5173` and the backend API on `http://localhost:5000`.
 
 **Important:** Never commit `.env` files, API keys or database credentials to GitHub.
 

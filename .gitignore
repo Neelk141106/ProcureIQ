@@ -1,0 +1,27 @@
+node_modules/
+dist/
+
+.env
+.env.*
+!.env.example
+
+*.log
+.DS_Store
+.vscode/
+
+# Uploaded contracts (keep directory tracked via .gitkeep)
+server/uploads/*
+!server/uploads/.gitkeep
+
+# Build, coverage, and OS artifacts
+coverage/
+Thumbs.db
+
+
+# Uploaded contracts (keep directory tracked via .gitkeep)
+server/uploads/*
+!server/uploads/.gitkeep
+
+# Build, coverage, and OS artifacts
+coverage/
+Thumbs.db
