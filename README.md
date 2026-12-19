@@ -409,6 +409,7 @@ ProcureIQ/
 | GET | `/api/contracts/:id/tco` | Retrieve saved TCO analysis (`?years=1\|3\|5`) |
 | POST | `/api/vendors/recommend` | Generate deterministic vendor recommendations and negotiation opportunities |
 | GET | `/api/vendors/recommendations` | Compute recommendations across the latest saved contracts (up to 20) |
+| GET | `/api/vendors/tco-comparison` | Compare complete matching-currency TCO across vendors (`?years=1\|3\|5`) |
 | POST | `/api/assistant/chat` | Evidence-grounded AI Procurement Assistant using MongoDB retrieval |
 | GET | `/api/dashboard/intelligence` | Unified real MongoDB dashboard metrics, risks, TCO, rankings, and gaps |
 
@@ -579,17 +580,32 @@ Deterministically compares 2 to 20 saved MongoDB contracts using pure JavaScript
 - **Missing criteria:** Excluded per vendor and remaining applicable weights renormalized to `100%`. Incomplete vendors display coverage percentage and excluded criteria.
 - **Ties:** Equal scores share competition ranking (`#1`, `#1`, `#3`).
 
-**Running All Backend Unit Tests:**
+**Running All Automated Tests & Production Build:**
 
 ```powershell
+# Run all Phase 2, Phase 3, and Phase 4 backend tests (no API keys required)
 node --test server/tests/*.test.js
+
+# Build optimized code-split frontend bundle
+npm run build --prefix client
 ```
+
+### Phase 4 Methodologies Summary
+
+- **Risk Detection (`riskService.js`):** 12 procurement risk categories (`Critical / High / Medium / Low`), `documentGaps` separated from proven risky clauses, quote & page verification against stored PDF `sourcePages`, deduplication, and `manualReviewRequired` flagging.
+- **TCO Intelligence (`tcoService.js`):** Extracts explicit cost items across 14 categories; computes `1 / 3 / 5`-year projections; prevents `base_price` and `includedInBase` double-counting; never assumes missing costs are `0`; blocks mixed-currency totals and never ranks incomplete TCO subtotals.
+- **Recommendations (`recommendationService.js`):** Built directly on deterministic Phase 2 scoring (`compareContractDocuments`); Gemini never overrides numeric rankings. Returns `bestOverall`, `lowestCost`, `bestWarranty`, `fastestDelivery`, `lowestRisk`, `bestValue`, tradeoffs, and evidence-tagged negotiation opportunities.
+- **AI Procurement Assistant (`assistantService.js`):** Retrieval-based implementation over MongoDB `sourcePages` + structured fields + deterministic comparison results. Strips unverified `contractId` citations and defends against PDF prompt injection using `systemInstruction` + XML-escaped `<UNTRUSTED_CONTRACT_DATA>` boundaries.
+- **Security Hardening:** `x-powered-by` disabled, security response headers (`nosniff`, `DENY`, `no-referrer`), `1 MB` JSON/urlencoded body limits, centralized error handler masking internal `500` errors in production, `CastError`/`ValidationError`/`SyntaxError` handling, `select: false` on `sourcePages`, UUID temp uploads cleaned up after processing, and `.env` excluded from Git.
 
 ### Current Limitations (MVP)
 
 - **No OCR support:** Scanned or image-only PDFs return `422 SCANNED_PDF_OCR_REQUIRED`.
 - **No currency conversion rates:** Different currencies (e.g., INR vs. USD) are flagged and excluded from direct price/TCO totals.
+- **No authentication / rate limiting:** Endpoints remain open for the hackathon MVP; add auth and rate limiting before public production deployment.
+- **No PDF/CSV file export:** `/reports` provides a live searchable directory linking to interactive MongoDB-backed views.
 - **Retrieval-based Assistant (not vector RAG):** Uses keyword passage retrieval over MongoDB `sourcePages` and structured extraction rather than embeddings/vector search.
+- **Assistant chat history:** Kept in React session state (resets on reload).
 - **Legacy contracts:** Contracts analyzed before `sourcePages` persistence validate evidence against stored extraction quotes and mark unverified claims for manual review.
 - **Temporary PDF cleanup:** Uploaded PDF binaries are deleted after analysis; compact extracted page text is stored with `select: false` strictly for server-side evidence verification and assistant retrieval.
 

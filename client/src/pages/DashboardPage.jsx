@@ -102,17 +102,49 @@ function DashboardPage() {
   const totals = intelligence?.totals || {
     contractsAnalyzed: 0,
     vendorsIdentified: 0,
-    highOrCriticalRiskContracts: 0,
+    totalDetectedRisks: null,
+    highOrCriticalRiskContracts: null,
     riskAnalyzedContracts: 0,
     tcoAnalyzedContracts: 0,
     tcoCompleteContracts: 0,
+    totalContractValue: null,
+    contractValueCurrency: null,
+    contractValueStatus: 'unavailable',
+    pricedContractsCount: 0,
+    averageVendorScore: null,
   };
   const riskSummary = intelligence?.riskSummary || null;
   const vendorOverview = intelligence?.vendorOverview || null;
   const tcoOverview = intelligence?.tcoOverview || null;
   const bestRecommendation = intelligence?.bestRecommendation || null;
+  const insights = intelligence?.insights || [];
   const recentAnalyses = intelligence?.recentAnalyses || [];
   const missingInfo = intelligence?.importantMissingInfo || [];
+
+  const totalValueDisplay = (() => {
+    if (loading) return '…';
+    if (totals.contractValueStatus === 'currency_mismatch') return 'Mixed';
+    if (totals.totalContractValue === null || totals.totalContractValue === undefined) {
+      return '—';
+    }
+    return `${totals.contractValueCurrency || ''} ${totals.totalContractValue.toLocaleString()}`.trim();
+  })();
+
+  const totalValueHint = (() => {
+    if (totals.contractValueStatus === 'currency_mismatch') {
+      return 'Incompatible currencies cannot be summed';
+    }
+    if (totals.contractValueStatus === 'mixed_currency_metadata') {
+      return 'Some priced contracts lack currency metadata';
+    }
+    if (totals.contractValueStatus === 'partial') {
+      return `Sum of ${totals.pricedContractsCount} of ${totals.contractsAnalyzed} contracts`;
+    }
+    if (totals.contractValueStatus === 'complete') {
+      return `Across all ${totals.contractsAnalyzed} contracts`;
+    }
+    return 'No numeric contract prices available';
+  })();
 
   const riskChartData = riskSummary
     ? [
@@ -217,7 +249,7 @@ function DashboardPage() {
 
       {/* KPI Metrics (100% real MongoDB aggregates) */}
       <section aria-label="Live procurement metrics">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <StatCard
             icon={FileSearch}
             label="Total Contracts Analysed"
@@ -232,9 +264,19 @@ function DashboardPage() {
           />
           <StatCard
             icon={ShieldAlert}
-            label="Critical / High Risk Contracts"
-            value={loading ? '…' : totals.highOrCriticalRiskContracts}
-            hint={`${totals.riskAnalyzedContracts} of ${totals.contractsAnalyzed} risk-audited`}
+            label="Detected Risks"
+            value={
+              loading
+                ? '…'
+                : totals.totalDetectedRisks !== null && totals.totalDetectedRisks !== undefined
+                  ? totals.totalDetectedRisks
+                  : '—'
+            }
+            hint={
+              totals.riskAnalyzedContracts > 0
+                ? `${totals.highOrCriticalRiskContracts || 0} high/critical contract(s)`
+                : 'No risk audits run yet'
+            }
             badge={
               riskSummary?.overallRiskLevel ? (
                 <Badge variant={getRiskVariant(riskSummary.overallRiskLevel)}>
@@ -246,13 +288,55 @@ function DashboardPage() {
           />
           <StatCard
             icon={Calculator}
-            label="Complete TCO Analyses"
-            value={loading ? '…' : `${totals.tcoCompleteContracts} / ${totals.contractsAnalyzed}`}
-            hint={`${totals.tcoAnalyzedContracts} contract(s) cost-extracted`}
+            label="Total Contract Value"
+            value={totalValueDisplay}
+            hint={totalValueHint}
+            badge={
+              totals.contractValueStatus === 'partial' ? (
+                <Badge variant="warning">Partial</Badge>
+              ) : totals.contractValueStatus === 'currency_mismatch' ? (
+                <Badge variant="danger">Mixed</Badge>
+              ) : null
+            }
             tone="success"
+          />
+          <StatCard
+            icon={Scale}
+            label="Average Vendor Score"
+            value={
+              loading
+                ? '…'
+                : totals.averageVendorScore !== null && totals.averageVendorScore !== undefined
+                  ? `${totals.averageVendorScore}`
+                  : '—'
+            }
+            hint={
+              vendorOverview
+                ? `Across ${vendorOverview.comparedCount} ranked contract(s)`
+                : 'Requires 2+ contracts'
+            }
           />
         </div>
       </section>
+
+      {insights.length > 0 && (
+        <SectionCard
+          title="Key Procurement Insights"
+          description="Deterministic takeaways derived directly from stored MongoDB analyses."
+        >
+          <ul className="grid gap-2.5 text-xs md:grid-cols-2">
+            {insights.map((line, idx) => (
+              <li
+                key={`${line}-${idx}`}
+                className="flex items-start gap-2 rounded-lg border border-[#8B5CF6]/25 bg-[#8B5CF6]/8 px-3 py-2.5 text-[#F5F5F5]"
+              >
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A78BFA]" aria-hidden="true" />
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
+        </SectionCard>
+      )}
 
       {/* Best-Supported Recommendation Spotlight */}
       <section className="rounded-2xl border border-[#8B5CF6]/35 bg-[#171719] p-6">

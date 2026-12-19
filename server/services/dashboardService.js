@@ -1,9 +1,11 @@
+import { parseNumericValue, normalizeCurrency, round2 } from '../utils/contractNormalizer.js';
 import { compareContractDocuments } from './comparisonService.js';
 import { buildVendorRecommendations } from './recommendationService.js';
 
 /**
  * Aggregates real MongoDB-backed procurement intelligence metrics with zero
- * fabricated demo values.
+ * fabricated demo values. Never sums incompatible currencies or treats missing
+ * values as zero.
  */
 export function buildDashboardIntelligence(contractDocs = []) {
   const totalContracts = contractDocs.length;
@@ -15,24 +17,82 @@ export function buildDashboardIntelligence(contractDocs = []) {
       .map((name) => name.trim().toLowerCase())
   );
 
+  // Total quoted contract value (only summed when currencies match!)
+  let pricedCount = 0;
+  let valueSum = 0;
+  const quotedCurrencies = new Set();
+  let missingCurrencyOnPrice = false;
+
+  for (const doc of contractDocs) {
+    const rawPrice = doc?.extraction?.totalContractValue?.value;
+    const numPrice = parseNumericValue(rawPrice);
+    if (numPrice === null) continue;
+    pricedCount += 1;
+    valueSum += numPrice;
+    const cur = normalizeCurrency(
+      doc?.extraction?.currency?.value,
+      typeof rawPrice === 'string' ? rawPrice : null
+    );
+    if (cur) quotedCurrencies.add(cur);
+    else missingCurrencyOnPrice = true;
+  }
+
+  let totalContractValue = null;
+  let contractValueStatus = 'unavailable';
+  let contractValueCurrency = null;
+
+  if (pricedCount === 0) {
+    contractValueStatus = 'unavailable';
+  } else if (quotedCurrencies.size > 1) {
+    contractValueStatus = 'currency_mismatch';
+  } else if (quotedCurrencies.size === 1 && missingCurrencyOnPrice) {
+    contractValueStatus = 'mixed_currency_metadata';
+    contractValueCurrency = Array.from(quotedCurrencies)[0];
+  } else {
+    totalContractValue = round2(valueSum);
+    contractValueCurrency = quotedCurrencies.size === 1 ? Array.from(quotedCurrencies)[0] : null;
+    contractValueStatus = pricedCount === totalContracts ? 'complete' : 'partial';
+  }
+
   // Risk summary across analyzed contracts
   let riskAnalyzedContracts = 0;
   let criticalRisks = 0;
   let highRisks = 0;
   let mediumRisks = 0;
   let lowRisks = 0;
+  let totalDetectedRisks = 0;
   let highOrCriticalContracts = 0;
+  let highestRiskContract = null;
 
   for (const doc of contractDocs) {
     const summary = doc?.riskAnalysis?.summary;
     if (!summary) continue;
     riskAnalyzedContracts += 1;
-    criticalRisks += summary.criticalCount || 0;
-    highRisks += summary.highCount || 0;
-    mediumRisks += summary.mediumCount || 0;
-    lowRisks += summary.lowCount || 0;
-    if ((summary.criticalCount || 0) > 0 || (summary.highCount || 0) > 0) {
+    const c = summary.criticalCount || 0;
+    const h = summary.highCount || 0;
+    const m = summary.mediumCount || 0;
+    const l = summary.lowCount || 0;
+    const total = typeof summary.totalRisks === 'number' ? summary.totalRisks : c + h + m + l;
+
+    criticalRisks += c;
+    highRisks += h;
+    mediumRisks += m;
+    lowRisks += l;
+    totalDetectedRisks += total;
+
+    if (c > 0 || h > 0) {
       highOrCriticalContracts += 1;
+    }
+
+    const severityScore = c * 40 + h * 20 + m * 8 + l * 2;
+    if (severityScore > 0 && (!highestRiskContract || severityScore > highestRiskContract.severityScore)) {
+      highestRiskContract = {
+        contractId: String(doc._id),
+        vendorName: doc?.extraction?.vendorName?.value || doc.originalName,
+        overallRiskLevel: summary.overallRiskLevel,
+        totalRisks: total,
+        severityScore,
+      };
     }
   }
 
@@ -81,6 +141,14 @@ export function buildDashboardIntelligence(contractDocs = []) {
   const recommendations =
     compareSubset.length >= 2 ? buildVendorRecommendations(compareSubset) : null;
 
+  const rankableScores = (comparisonSnapshot?.rankings || [])
+    .map((r) => r.overallScore)
+    .filter((s) => typeof s === 'number' && Number.isFinite(s));
+  const averageVendorScore =
+    rankableScores.length > 0
+      ? round2(rankableScores.reduce((sum, s) => sum + s, 0) / rankableScores.length)
+      : null;
+
   // Important missing info rollup
   const importantMissingInfo = [];
   if (totalContracts === 0) {
@@ -98,9 +166,37 @@ export function buildDashboardIntelligence(contractDocs = []) {
         `${missingTcoCount} contract(s) have not had TCO extraction executed yet.`
       );
     }
+    if (contractValueStatus === 'currency_mismatch') {
+      importantMissingInfo.push(
+        `Multiple currencies detected (${Array.from(quotedCurrencies).join(', ')}); total contract value cannot be summed without exchange rates.`
+      );
+    }
     if (comparisonSnapshot?.warnings?.length > 0) {
       importantMissingInfo.push(...comparisonSnapshot.warnings);
     }
+  }
+
+  // Derived deterministic procurement insights (strictly real data)
+  const insights = [];
+  if (recommendations?.recommendations?.bestOverall) {
+    const best = recommendations.recommendations.bestOverall;
+    insights.push(
+      `Top-ranked vendor: ${best.vendorName} (${best.score}/100, ${best.coveragePct}% criteria coverage).`
+    );
+  }
+  if (highestRiskContract) {
+    insights.push(
+      `Highest risk exposure: ${highestRiskContract.vendorName} (${highestRiskContract.overallRiskLevel}, ${highestRiskContract.totalRisks} risk(s) detected).`
+    );
+  }
+  if (recommendations?.recommendations?.lowestCost?.basis === 'complete_tco') {
+    const lc = recommendations.recommendations.lowestCost;
+    insights.push(`Lowest verified complete TCO: ${lc.vendorName} (${lc.value}).`);
+  }
+  if (totalContracts > 20) {
+    insights.push(
+      `Comparison overview covers the 20 most recently analyzed contracts out of ${totalContracts} stored.`
+    );
   }
 
   const recentAnalyses = contractDocs.slice(0, 6).map((doc) => ({
@@ -122,18 +218,26 @@ export function buildDashboardIntelligence(contractDocs = []) {
     totals: {
       contractsAnalyzed: totalContracts,
       vendorsIdentified: vendorNames.size,
-      highOrCriticalRiskContracts: highOrCriticalContracts,
+      totalDetectedRisks: riskAnalyzedContracts > 0 ? totalDetectedRisks : null,
+      highOrCriticalRiskContracts: riskAnalyzedContracts > 0 ? highOrCriticalContracts : null,
       riskAnalyzedContracts,
       tcoAnalyzedContracts,
       tcoCompleteContracts,
+      totalContractValue,
+      contractValueCurrency,
+      contractValueStatus,
+      pricedContractsCount: pricedCount,
+      averageVendorScore,
     },
     riskSummary: {
       analyzedContracts: riskAnalyzedContracts,
+      totalRisks: totalDetectedRisks,
       criticalRisks,
       highRisks,
       mediumRisks,
       lowRisks,
       overallRiskLevel,
+      highestRiskContract,
     },
     tcoOverview: {
       analyzedContracts: tcoAnalyzedContracts,
@@ -147,10 +251,12 @@ export function buildDashboardIntelligence(contractDocs = []) {
           truncatedTo20: totalContracts > 20,
           priceComparable: comparisonSnapshot.priceComparable,
           comparableCurrency: comparisonSnapshot.comparableCurrency,
+          averageScore: averageVendorScore,
           rankings: comparisonSnapshot.rankings,
         }
       : null,
     bestRecommendation: recommendations?.recommendations?.bestOverall || null,
+    insights,
     recentAnalyses,
     importantMissingInfo,
     generatedAt: new Date().toISOString(),
