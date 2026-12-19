@@ -49,6 +49,10 @@ export function WorkspaceProvider({ children }) {
   const [stagedContracts, setStagedContracts] = useState([]);
   const [analyzedContracts, setAnalyzedContracts] = useState([]);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [activeComparison, setActiveComparison] = useState(null);
+  const [lastComparisonSignature, setLastComparisonSignature] = useState(null);
+  const [selectedComparisonIds, setSelectedComparisonIds] = useState([]);
+  const [qualityRatings, setQualityRatings] = useState({});
 
   const [orgProfile, setOrgProfile] = useState(() =>
     ({ ...DEFAULT_ORG, ...readStorage(STORAGE_KEYS.org, DEFAULT_ORG) })
@@ -56,7 +60,8 @@ export function WorkspaceProvider({ children }) {
 
   const [defaultWeights, setDefaultWeights] = useState(() => {
     const stored = readStorage(STORAGE_KEYS.weights, DEFAULT_WEIGHTS);
-    return validateWeights(stored).isValid ? stored : DEFAULT_WEIGHTS;
+    const hasCurrentSchema = stored && Object.prototype.hasOwnProperty.call(stored, 'paymentTerms');
+    return hasCurrentSchema && validateWeights(stored).isValid ? stored : DEFAULT_WEIGHTS;
   });
 
   const [displayPrefs, setDisplayPrefs] = useState(() =>
@@ -122,6 +127,15 @@ export function WorkspaceProvider({ children }) {
       isAnalyzing,
       setIsAnalyzing,
 
+      activeComparison,
+      setActiveComparison,
+      lastComparisonSignature,
+      setLastComparisonSignature,
+      selectedComparisonIds,
+      setSelectedComparisonIds,
+      qualityRatings,
+      setQualityRatings,
+
       orgProfile,
       setOrgProfile,
 
@@ -145,6 +159,10 @@ export function WorkspaceProvider({ children }) {
       stagedContracts,
       analyzedContracts,
       isAnalyzing,
+      activeComparison,
+      lastComparisonSignature,
+      selectedComparisonIds,
+      qualityRatings,
       orgProfile,
       defaultWeights,
       displayPrefs,

@@ -106,3 +106,30 @@ export async function fetchContractById(contractId) {
   const { data } = await api.get(`/contracts/${contractId}`);
   return data;
 }
+
+export async function compareVendors({ contractIds, weights, qualityRatings }) {
+  const requestUrl = `${API_BASE_URL}/vendors/compare`;
+  try {
+    const { data } = await api.post('/vendors/compare', {
+      contractIds,
+      weights,
+      ...(qualityRatings ? { qualityRatings } : {}),
+    });
+
+    if (!data?.success) {
+      const apiError = new Error(data?.message || 'Vendor comparison failed.');
+      apiError.code = data?.code || 'COMPARISON_FAILED';
+      throw apiError;
+    }
+
+    return data;
+  } catch (error) {
+    if (!error?.response && error?.code === 'COMPARISON_FAILED') {
+      throw error;
+    }
+    const formattedError = new Error(buildErrorMessage(error, requestUrl));
+    formattedError.code = error?.response?.data?.code || error?.code || 'REQUEST_FAILED';
+    formattedError.status = error?.response?.status ?? null;
+    throw formattedError;
+  }
+}

@@ -10,20 +10,26 @@ import {
 } from 'recharts';
 import { SCORING_CRITERIA } from '../../data/criteria.js';
 
+function shortLabel(name = '') {
+  const clean = name.replace('Illustrative ', '');
+  return clean.length > 18 ? `${clean.slice(0, 16)}…` : clean;
+}
+
 function SimulatorCharts({ baseline = [], current = [], baselineLabel = 'Baseline' }) {
-  if (!current.length) return null;
+  const rankableCurrent = current.filter((v) => v.totalScore !== null);
+  if (!rankableCurrent.length) return null;
 
-  const baselineMap = new Map(baseline.map((v) => [v.id, v]));
+  const baselineMap = new Map(baseline.map((v) => [v.id || v.contractId, v]));
 
-  const comparisonChartData = current.map((vendor) => ({
-    name: vendor.name.replace('Illustrative ', ''),
-    baseline: baselineMap.get(vendor.id)?.totalScore ?? 0,
-    current: vendor.totalScore,
+  const comparisonChartData = rankableCurrent.map((vendor) => ({
+    name: shortLabel(vendor.vendorName || vendor.name),
+    baseline: baselineMap.get(vendor.id || vendor.contractId)?.totalScore ?? 0,
+    current: vendor.totalScore ?? 0,
   }));
 
-  const contributionChartData = current.map((vendor) => {
+  const contributionChartData = rankableCurrent.map((vendor) => {
     const row = {
-      name: vendor.name.replace('Illustrative ', ''),
+      name: shortLabel(vendor.vendorName || vendor.name),
     };
     SCORING_CRITERIA.forEach((criterion) => {
       row[criterion.key] = vendor.contributions?.[criterion.key] ?? 0;
@@ -51,7 +57,7 @@ function SimulatorCharts({ baseline = [], current = [], baselineLabel = 'Baselin
               <CartesianGrid strokeDasharray="3 3" stroke="#29292D" vertical={false} />
               <XAxis
                 dataKey="name"
-                tick={{ fill: '#9999A1', fontSize: 12 }}
+                tick={{ fill: '#9999A1', fontSize: 11 }}
                 axisLine={{ stroke: '#29292D' }}
                 tickLine={false}
               />
@@ -97,7 +103,7 @@ function SimulatorCharts({ baseline = [], current = [], baselineLabel = 'Baselin
             Criteria Contribution Breakdown
           </h3>
           <p className="text-[11px] text-[#686872]">
-            Weighted points contributed per criterion in the active scenario
+            Renormalized weighted points per criterion in the active scenario
           </p>
         </div>
         <div className="h-64 w-full">
@@ -109,7 +115,7 @@ function SimulatorCharts({ baseline = [], current = [], baselineLabel = 'Baselin
               <CartesianGrid strokeDasharray="3 3" stroke="#29292D" vertical={false} />
               <XAxis
                 dataKey="name"
-                tick={{ fill: '#9999A1', fontSize: 12 }}
+                tick={{ fill: '#9999A1', fontSize: 11 }}
                 axisLine={{ stroke: '#29292D' }}
                 tickLine={false}
               />

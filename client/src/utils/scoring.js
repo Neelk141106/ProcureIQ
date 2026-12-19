@@ -1,5 +1,9 @@
 import { SCORING_CRITERIA } from '../data/criteria.js';
 
+function round2(value) {
+  return Math.round(value * 100) / 100;
+}
+
 export function getTotalWeight(weights = {}) {
   return SCORING_CRITERIA.reduce((sum, criterion) => {
     const raw = Number(weights[criterion.key]);
@@ -8,10 +12,10 @@ export function getTotalWeight(weights = {}) {
 }
 
 export function validateWeights(weights = {}) {
-  const total = Math.round(getTotalWeight(weights) * 100) / 100;
-  const remaining = Math.round((100 - total) * 100) / 100;
+  const total = round2(getTotalWeight(weights));
+  const remaining = round2(100 - total);
   const hasInvalidValue = SCORING_CRITERIA.some((criterion) => {
-    const value = Number(weights[criterion.key]);
+    const value = weights[criterion.key] === undefined ? 0 : Number(weights[criterion.key]);
     return !Number.isFinite(value) || value < 0 || value > 100;
   });
 
@@ -24,21 +28,33 @@ export function validateWeights(weights = {}) {
 }
 
 export function normalizeWeightsTo100(weights = {}) {
-  const total = getTotalWeight(weights);
+  const activeCriteria = SCORING_CRITERIA.filter(
+    (c) => (Number(weights[c.key]) || 0) > 0
+  );
+  const targets = activeCriteria.length > 0 ? activeCriteria : SCORING_CRITERIA;
+  const total = targets.reduce(
+    (sum, c) => sum + Math.max(0, Number(weights[c.key]) || 0),
+    0
+  );
+
+  const normalized = SCORING_CRITERIA.reduce((acc, c) => {
+    acc[c.key] = 0;
+    return acc;
+  }, {});
+
   if (total <= 0) {
-    const equal = Math.floor(100 / SCORING_CRITERIA.length);
-    const remainder = 100 - equal * SCORING_CRITERIA.length;
-    return SCORING_CRITERIA.reduce((acc, criterion, index) => {
-      acc[criterion.key] = equal + (index === 0 ? remainder : 0);
-      return acc;
-    }, {});
+    const equal = Math.floor(100 / targets.length);
+    const remainder = 100 - equal * targets.length;
+    targets.forEach((c, idx) => {
+      normalized[c.key] = equal + (idx === 0 ? remainder : 0);
+    });
+    return normalized;
   }
 
   let running = 0;
-  const normalized = {};
-  SCORING_CRITERIA.forEach((criterion, index) => {
+  targets.forEach((criterion, index) => {
     const value = Math.max(0, Number(weights[criterion.key]) || 0);
-    if (index === SCORING_CRITERIA.length - 1) {
+    if (index === targets.length - 1) {
       normalized[criterion.key] = Math.max(0, 100 - running);
     } else {
       const scaled = Math.round((value / total) * 100);
@@ -49,6 +65,12 @@ export function normalizeWeightsTo100(weights = {}) {
   return normalized;
 }
 
+/**
+ * Deterministic scoring formula identical to server/services/comparisonService.js:
+ * - Excludes any missing/null criterion for that vendor (never assumes 0).
+ * - Renormalizes remaining applicable weights to 100%.
+ * - Assigns shared competition rank on equal scores (#1, #1, #3).
+ */
 export function calculateVendorScores(vendors = [], weights = {}) {
   const validation = validateWeights(weights);
   if (!vendors.length || !validation.isValid) {
@@ -56,34 +78,110 @@ export function calculateVendorScores(vendors = [], weights = {}) {
   }
 
   const scored = vendors.map((vendor) => {
+    const id = vendor.contractId || vendor.id;
+    const name = vendor.vendorName || vendor.name || 'Unnamed Vendor';
+    const rawScores = vendor.criterionScores || vendor.scores || {};
+
     const contributions = {};
-    let totalScore = 0;
+    const effectiveWeights = {};
+    const excludedCriteria = [];
+    let applicableWeightSum = 0;
 
     SCORING_CRITERIA.forEach((criterion) => {
-      const score = Number(vendor.scores?.[criterion.key]);
-      const weight = Number(weights[criterion.key]) || 0;
-      const safeScore = Number.isFinite(score) ? score : 0;
-      const contribution = (safeScore * weight) / 100;
-      contributions[criterion.key] = Math.round(contribution * 100) / 100;
-      totalScore += contribution;
+      const configuredWeight = Number(weights[criterion.key]) || 0;
+      const val = rawScores[criterion.key];
+      const hasScore = typeof val === 'number' && Number.isFinite(val);
+
+      if (configuredWeight > 0) {
+        if (hasScore) {
+          applicableWeightSum += configuredWeight;
+        } else {
+          excludedCriteria.push({
+            key: criterion.key,
+            label: criterion.label,
+            configuredWeight,
+          });
+        }
+      }
     });
+
+    let totalScore = null;
+    if (applicableWeightSum > 0) {
+      let weightedSum = 0;
+      SCORING_CRITERIA.forEach((criterion) => {
+        const configuredWeight = Number(weights[criterion.key]) || 0;
+        const val = rawScores[criterion.key];
+        const hasScore = typeof val === 'number' && Number.isFinite(val);
+
+        if (configuredWeight > 0 && hasScore) {
+          const effWeight = (configuredWeight / applicableWeightSum) * 100;
+          const contribution = (val * configuredWeight) / applicableWeightSum;
+          effectiveWeights[criterion.key] = round2(effWeight);
+          contributions[criterion.key] = round2(contribution);
+          weightedSum += contribution;
+        } else {
+          effectiveWeights[criterion.key] = 0;
+          contributions[criterion.key] = 0;
+        }
+      });
+      totalScore = round2(weightedSum);
+    } else {
+      SCORING_CRITERIA.forEach((criterion) => {
+        effectiveWeights[criterion.key] = 0;
+        contributions[criterion.key] = 0;
+      });
+    }
 
     return {
       ...vendor,
+      id,
+      name,
       contributions,
-      totalScore: Math.round(totalScore * 100) / 100,
+      effectiveWeights,
+      excludedCriteria,
+      coveragePct: round2(applicableWeightSum),
+      isComplete: excludedCriteria.length === 0,
+      isRankable: totalScore !== null,
+      totalScore,
     };
   });
 
-  scored.sort((a, b) => {
-    if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
-    return a.name.localeCompare(b.name);
+  const rankable = scored
+    .filter((v) => v.isRankable)
+    .sort((a, b) => {
+      if (Math.abs(b.totalScore - a.totalScore) > 0.01) {
+        return b.totalScore - a.totalScore;
+      }
+      if (b.coveragePct !== a.coveragePct) {
+        return b.coveragePct - a.coveragePct;
+      }
+      return a.name.localeCompare(b.name);
+    });
+
+  const unrankable = scored.filter((v) => !v.isRankable);
+
+  let currentRank = 1;
+  rankable.forEach((vendor, index) => {
+    if (
+      index > 0 &&
+      Math.abs(vendor.totalScore - rankable[index - 1].totalScore) > 0.01
+    ) {
+      currentRank = index + 1;
+    }
+    vendor.rank = currentRank;
+    vendor.isTie = rankable.some(
+      (other) =>
+        other.id !== vendor.id &&
+        Math.abs(other.totalScore - vendor.totalScore) <= 0.01
+    );
   });
 
-  return scored.map((vendor, index) => ({
-    ...vendor,
-    rank: index + 1,
-  }));
+  unrankable.forEach((vendor) => {
+    vendor.rank = null;
+    vendor.isTie = false;
+  });
+
+  return [...rankable, ...unrankable];
 }
 
 export function compareScenarios(vendors = [], baselineWeights = {}, currentWeights = {}) {
@@ -110,27 +208,29 @@ export function compareScenarios(vendors = [], baselineWeights = {}, currentWeig
       label: criterion.label,
       from,
       to,
-      delta: Math.round((to - from) * 100) / 100,
+      delta: round2(to - from),
     };
   }).filter((shift) => shift.delta !== 0);
 
   const changes = current.map((vendor) => {
     const prev = baselineMap.get(vendor.id);
-    const rankDelta = prev ? prev.rank - vendor.rank : 0;
-    const scoreDelta = prev
-      ? Math.round((vendor.totalScore - prev.totalScore) * 100) / 100
-      : 0;
+    const hasRanks = prev?.rank !== null && vendor.rank !== null;
+    const rankDelta = hasRanks ? prev.rank - vendor.rank : 0;
+    const hasScores = prev?.totalScore !== null && vendor.totalScore !== null;
+    const scoreDelta = hasScores
+      ? round2(vendor.totalScore - prev.totalScore)
+      : null;
 
     const drivers = SCORING_CRITERIA.map((criterion) => {
       const prevContribution = prev?.contributions?.[criterion.key] ?? 0;
       const nextContribution = vendor.contributions?.[criterion.key] ?? 0;
-      const contributionDelta =
-        Math.round((nextContribution - prevContribution) * 100) / 100;
+      const contributionDelta = round2(nextContribution - prevContribution);
       return {
         key: criterion.key,
         label: criterion.label,
         contributionDelta,
-        weightDelta: (Number(currentWeights[criterion.key]) || 0) -
+        weightDelta:
+          (Number(currentWeights[criterion.key]) || 0) -
           (Number(baselineWeights[criterion.key]) || 0),
       };
     })
@@ -140,12 +240,16 @@ export function compareScenarios(vendors = [], baselineWeights = {}, currentWeig
     return {
       id: vendor.id,
       name: vendor.name,
-      baselineRank: prev?.rank ?? vendor.rank,
+      baselineRank: prev?.rank ?? null,
       currentRank: vendor.rank,
+      isTie: vendor.isTie,
       rankDelta,
-      baselineScore: prev?.totalScore ?? vendor.totalScore,
+      baselineScore: prev?.totalScore ?? null,
       currentScore: vendor.totalScore,
       scoreDelta,
+      coveragePct: vendor.coveragePct,
+      isComplete: vendor.isComplete,
+      excludedCriteria: vendor.excludedCriteria,
       drivers,
     };
   });

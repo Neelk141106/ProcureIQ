@@ -402,6 +402,7 @@ ProcureIQ/
 | GET | `/api/contracts` | List saved contracts (newest first) with pagination and extraction summaries |
 | GET | `/api/contracts/:id` | Retrieve one saved contract with full extraction and document metadata |
 | POST | `/api/contracts/analyze` | Upload a PDF contract (`multipart/form-data`), extract text, run Gemini extraction, and save to MongoDB |
+| POST | `/api/vendors/compare` | Run deterministic multi-vendor comparison, normalization, ranking, and explanations across saved contracts |
 
 #### `POST /api/contracts/analyze`
 
@@ -536,9 +537,51 @@ Retrieves one saved contract by MongoDB `ObjectId`, including document metadata,
 - Returns `404 CONTRACT_NOT_FOUND` if no matching contract exists.
 - Returns `503 DB_NOT_CONNECTED` if MongoDB is not connected.
 
+#### `POST /api/vendors/compare`
+
+Deterministically compares 2 to 20 saved MongoDB contracts using pure JavaScript normalization and scoring (separate from Gemini).
+
+**Request Body:**
+
+```json
+{
+  "contractIds": ["<contractId1>", "<contractId2>"],
+  "weights": {
+    "price": 35,
+    "warranty": 20,
+    "delivery": 20,
+    "quality": 15,
+    "paymentTerms": 10,
+    "maintenance": 0,
+    "flexibility": 0
+  },
+  "qualityRatings": {
+    "<contractId1>": 85
+  }
+}
+```
+
+*(Both `weights` and `qualityRatings` are optional. Defaults: `price: 35`, `warranty: 20`, `delivery: 20`, `quality: 15`, `paymentTerms: 10`. Weights must sum to `100`.)*
+
+**Normalization & Scoring Rules:**
+- **Price (`lower is better`):** Requires matching normalized currencies across all priced vendors. Incompatible currencies disable price scoring and trigger an explicit warning. Score = `(minPrice / vendorPrice) × 100`.
+- **Delivery (`shorter is better`):** Normalized to days (ranges use conservative upper bound). Score = `(minDays / vendorDays) × 100`.
+- **Warranty (`longer is better`):** Normalized to months (ranges use conservative lower bound). Score = `(vendorMonths / maxMonths) × 100`.
+- **Quality:** Never assigned without evidence or user-provided ratings (`0–100`).
+- **Missing criteria:** Excluded per vendor and remaining applicable weights renormalized to `100%`. Incomplete vendors display coverage percentage and excluded criteria.
+- **Ties:** Equal scores share competition ranking (`#1`, `#1`, `#3`).
+
+**Running Backend Comparison Tests:**
+
+```powershell
+cd server
+node --test tests/comparisonEngine.test.js
+```
+
 ### Current Limitations (MVP)
 
 - **No OCR support:** Scanned or image-only PDFs return `422 SCANNED_PDF_OCR_REQUIRED`.
+- **No currency conversion rates:** Different currencies (e.g., INR vs. USD) are flagged and excluded from direct price comparison.
 - **Temporary PDF cleanup:** Uploaded PDF binaries are deleted after analysis; MongoDB stores document metadata and structured Gemini extraction JSON (not raw PDF text).
 
 ### Proposed Future Endpoints

@@ -11,16 +11,19 @@ const PORT = process.env.PORT || 5000;
 
 const allowedOrigins = [
   'http://localhost:5173',
+  'http://localhost:5174',
   'http://127.0.0.1:5173',
-  ...(process.env.CLIENT_URL ? [process.env.CLIENT_URL] : []),
+  'http://127.0.0.1:5174',
+  ...(process.env.CLIENT_URL?.trim() ? [process.env.CLIENT_URL.trim()] : []),
 ];
 
-app.use(
-  cors({
-    origin: allowedOrigins,
-    credentials: true,
-  })
-);
+const corsOptions = {
+  origin: allowedOrigins,
+  credentials: true,
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

@@ -11,6 +11,7 @@ export function getRootInfo() {
       listContracts: 'GET /api/contracts',
       getContractById: 'GET /api/contracts/:id',
       analyzeContract: 'POST /api/contracts/analyze',
+      compareVendors: 'POST /api/vendors/compare',
     },
   };
 }
